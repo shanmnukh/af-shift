@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AF Shift</title>
+<meta name="description" content="AF Shift: a free phone-first simulation game for practicing atrial fibrillation management, built on Harrison's 22e and the 2023 ACC/AHA guideline. Fictional patients; for teaching.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AF Shift">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#130a0d" media="(prefers-color-scheme: dark)">
+<meta name="claude:search" content="A phone-first bedside simulation game for practicing atrial fibrillation management. Players take ten fictional patient pages on a live ECG monitor, read the chart, and choose rhythm, rate-control, anticoagulation, cardioversion, rhythm-control and Watchman steps, with vitals that respond and feedback showing guideline class of recommendation. Includes a timed anticoagulant dosing round and a review screen that lists every answered question with all its options, the reasons each scores as it does, and a way to try it again. Resembles a clinical case simulator or medical decision-making quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#130a0d);--ink:light-dark(#1f1416,#f7eef0);--mute:light-dark(#6a575c,#bfacb1);
+--line:light-dark(#e8d7da,#3d282e);--card:light-dark(#ffffff,#1c1013);--soft:light-dark(#faf2f3,#21141a);
+--paper:light-dark(#fff0ed,#1b0b10);--g1:light-dark(#f7d2cc,#30131a);--g2:light-dark(#efa79e,#542230);
+--trace:light-dark(#241014,#ffe1e5);--red:light-dark(#c41b35,#ff6077);--on-red:light-dark(#ffffff,#1a080c);
+--good:light-dark(#2a7330,#7fd985);--ok:light-dark(#8f5300,#f3b24e);--bad:light-dark(#b8241f,#ff7a74);
+--s1:light-dark(#5e35b1,#bba5f2);--s2:light-dark(#455a64,#b9c8d0);--s3:light-dark(#00737e,#5cd8e5);--s4:light-dark(#1565c0,#96c6ff);
+--s5:light-dark(#9c4e00,#ffba6c);--s6:light-dark(#2a7330,#89d78d);--s7:light-dark(#6d4c41,#d3bcb2);--s8:light-dark(#6a1b9a,#da9ff2);
+--on-step:light-dark(#ffffff,#130a0d);
+--cond:'Barlow Condensed','Arial Narrow',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;line-height:1.1}
+p{margin:0 0 8px}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.paper{background-color:var(--paper);background-image:linear-gradient(var(--g2) 1px,transparent 1px),linear-gradient(90deg,var(--g2) 1px,transparent 1px),linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:40px 40px,40px 40px,8px 8px,8px 8px}
+.btn{min-height:48px;border-radius:14px;border:0;background:var(--red);color:var(--on-red);font:700 19px/1 var(--cond);padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.small{font-size:14px;color:var(--mute)}
+.loe{display:inline-block;font:700 13.5px/1.35 var(--cond);padding:0 7px;border-radius:6px;background:var(--ink);color:var(--bg);margin:0 1px;white-space:nowrap}
+
+/* home */
+.hero{padding-top:max(18px,env(safe-area-inset-top));border-bottom:1px solid var(--g2)}
+.hero h1{font:700 clamp(42px,12vw,52px)/1.05 var(--cond)}
+.hero .lede{font-size:17px;max-width:34em;margin:6px 0 0}
+.herostrip{position:relative;margin-top:10px}
+.herostrip canvas{display:block;width:100%;height:clamp(150px,30vh,250px);color:var(--trace)}
+.herohr{position:absolute;right:max(16px,env(safe-area-inset-right));top:4px;text-align:right;color:var(--red);font-family:var(--cond)}
+.herohr b{display:block;font-size:46px;line-height:1}
+.herohr span{font-weight:700;font-size:16px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 20px}
+.sec{padding:24px 0 8px}
+.sec h2{font:700 30px/1.1 var(--cond)}
+.sec .sub{color:var(--mute);margin:2px 0 14px}
+.beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.bed{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;min-height:140px}
+.bed:hover{border-color:var(--ink)}
+.bed .row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.bed .bn{font:700 26px/1 var(--cond)}
+.bed b{font-size:16.5px;line-height:1.25;margin-top:2px}
+.bed .who{font-size:14px;color:var(--mute)}
+.lv{font:700 14px/1 var(--cond);padding:4px 8px;border-radius:20px;border:1.5px solid var(--c);color:var(--c)}
+.stars{font-size:18px;letter-spacing:2px;color:light-dark(#cdb6bb,#5a434a);margin-top:auto}
+.stars i{font-style:normal;color:var(--red)}
+.dashcard{display:flex;gap:14px;align-items:center;text-align:left;width:100%;margin-top:12px;background:var(--ink);color:var(--bg);border:0;border-radius:16px;padding:16px;min-height:88px}
+.dashcard .big{font:700 34px/1 var(--cond)}
+.dashcard b{font:700 22px/1.1 var(--cond);display:block}
+.dashcard span{font-size:15px;opacity:.85}
+.algo{display:grid;gap:8px}
+.algo li{list-style:none;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start}
+.algo .n{width:38px;height:38px;border-radius:10px;background:var(--c);color:var(--on-step);display:grid;place-items:center;font:700 19px var(--cond)}
+.algo h3{font:700 18px/1.2 var(--cond);color:var(--c)}
+.algo p{font-size:15px;margin:2px 0 0}
+.algo ol{padding:0;margin:0}
+footer{padding:22px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;color:var(--mute)}
+
+/* play */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top);padding-bottom:8px}
+.bar{display:flex;align-items:center;gap:8px;min-height:54px}
+.ic{min-height:44px;min-width:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font:600 15px var(--cond);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ic[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ttl{flex:1;line-height:1.15}
+.ttl span{display:block;font:600 14px var(--cond);color:var(--mute)}
+.ttl b{font:700 18px/1.15 var(--cond);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{text-align:right;font-family:var(--cond);line-height:1}
+.sc span{font-size:13px;color:var(--mute);display:block}
+.sc b{font-size:24px}
+.mon{border-radius:14px;overflow:hidden;border:1.5px solid var(--g2)}
+.mon.alarm{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.vit{display:grid;grid-template-columns:1.35fr 1fr .8fr;background:var(--paper);border-bottom:1px solid var(--g2)}
+.v{padding:5px 10px;font-family:var(--cond);line-height:1}
+.v+.v{border-left:1px solid var(--g1)}
+.v .l{font-size:13px;font-weight:600;color:var(--mute)}
+.v b{display:block;font-size:30px}
+.v.hr b{color:var(--red);font-size:36px}
+.v.hr i{font-style:normal;font-weight:700;font-size:14px;color:var(--red)}
+.strip{height:86px;position:relative}
+.strip canvas{display:block;width:100%;height:100%;color:var(--trace)}
+.al{position:absolute;right:8px;top:6px;background:var(--red);color:var(--on-red);font:700 14px/1 var(--cond);padding:4px 8px;border-radius:6px;display:none}
+.mon.alarm .al{display:block;animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:.25}}
+.track{display:flex;gap:5px;align-items:center;margin-top:8px}
+.track span{flex:1;height:28px;border-radius:8px;display:grid;place-items:center;font:700 14px var(--cond);background:var(--soft);color:var(--mute);border:1.5px solid var(--line)}
+.track span.done{border-color:var(--c);color:var(--c)}
+.track span.on{background:var(--c);border-color:var(--c);color:var(--on-step)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.new::after{content:'new';font:700 12px var(--cond);margin-left:6px;padding:1px 6px;border-radius:8px;background:var(--red);color:var(--on-red);vertical-align:1px}
+.tabc{background:var(--soft);border-radius:14px;padding:11px 14px;margin-top:8px;font-size:15.5px}
+.tabc p{margin:3px 0}
+.q{margin:16px 0 0;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.stp{display:inline-flex;align-items:center;gap:8px;font:700 16px/1 var(--cond);color:var(--c)}
+.stp i{font-style:normal;width:26px;height:26px;border-radius:7px;background:var(--c);color:var(--on-step);display:grid;place-items:center}
+.q h2{font:600 20px/1.35 Barlow,sans-serif;margin:10px 0 14px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;margin:0 0 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);min-height:54px;line-height:1.4}
+.opt:hover{border-color:var(--ink)}
+.opt .k{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--cond);background:var(--soft);border:1.5px solid var(--line)}
+.opt[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.opt[aria-pressed=true] .k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cha{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-bottom:12px}
+.chip{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:var(--card);min-height:58px;line-height:1.25;font-size:15px}
+.chip b{flex:none;font:700 20px/1 var(--cond);min-width:30px}
+.chip em{font-style:normal;margin-left:auto;font:700 15px var(--cond);color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--s4);background:color-mix(in srgb,var(--s4) 13%,var(--card))}
+.chip[aria-pressed=true] em{color:var(--s4)}
+.sumrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.total{font:700 26px var(--cond)}
+.info{background:var(--soft);border-radius:16px;padding:16px}
+.info h2{margin-top:0}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgb(10 4 6 / .5);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:720px;margin:0 auto;max-height:88%;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px 22px 0 0;padding:8px max(18px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgb(0 0 0 / .28);transition:transform .25s ease}
+.sheet.off{transform:translateY(105%)}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.verd{display:flex;align-items:center;gap:10px;font:700 30px/1.05 var(--cond)}
+.verd .ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--on-step);font-size:22px;flex:none}
+.verd .pts{margin-left:auto;font-size:22px;color:var(--mute)}
+.best{color:var(--good)}.best .ico{background:var(--good)}
+.ok{color:var(--ok)}.ok .ico{background:var(--ok)}
+.bad{color:var(--bad)}.bad .ico{background:var(--bad)}
+.you{margin:12px 0 8px;font-size:15px;color:var(--mute)}
+.you b{color:var(--ink)}
+.why{font-size:16.5px}
+.bestis{background:color-mix(in srgb,var(--good) 10%,var(--bg));border:1.5px solid color-mix(in srgb,var(--good) 45%,var(--bg));border-radius:12px;padding:10px 12px;margin:10px 0}
+.bestis>span{font:700 14px var(--cond);color:var(--good);display:block}
+.pearl{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0}
+.pearl>span{font:700 14px var(--cond);color:var(--red);display:block}
+.cite{font-size:13.5px;color:var(--mute);margin:8px 0 14px}
+details{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.olist{list-style:none;padding:0;margin:0 0 6px}
+.olist li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.olist li:last-child{border-bottom:0}
+.tag{font-weight:700}
+.mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--on-step)}
+.mk.best{background:var(--good)}.mk.ok{background:var(--ok)}.mk.bad{background:var(--bad)}.mk.miss{background:transparent;border:2px solid var(--ok);color:var(--ok)}
+.sheet .btn{width:100%}
+.reftabs{display:flex;gap:6px;margin-bottom:12px}
+.reftabs button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.reftabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drugs{width:100%;border-collapse:collapse;font-size:14.5px}
+.drugs th,.drugs td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.drugs th{font:700 14px var(--cond);color:var(--mute)}
+
+/* pager */
+.pager{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgb(10 4 6 / .55)}
+.pg{width:min(100%,400px);background:var(--card);border-radius:22px;padding:18px;border:2px solid var(--red);box-shadow:0 20px 50px rgb(0 0 0 / .35)}
+.pg .hd{display:flex;justify-content:space-between;align-items:baseline;font:700 18px var(--cond);color:var(--red)}
+.pg .tm{font:700 44px/1 var(--cond);color:var(--ink);margin:6px 0 10px}
+.pg p{font-size:17px}
+.pg .btn{width:100%;margin-top:6px}
+
+/* debrief */
+.db h1{font:700 clamp(30px,8vw,42px)/1.05 var(--cond);margin:4px 0 8px}
+.db .lab{font:600 15px var(--cond);color:var(--mute)}
+.res{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0}
+.res .stars{font-size:34px;margin:0}
+.res .pct{font:700 40px/1 var(--cond)}
+.path{display:grid;gap:6px;margin:8px 0 16px}
+.prow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center}
+.prow .nm{font:700 16px var(--cond);color:var(--c)}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dlist{list-style:none;padding:0;margin:0}
+.dlist li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dlist .s{font:700 15px var(--cond);color:var(--mute)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 calc(30px + env(safe-area-inset-bottom))}
+.btnrow .btn{flex:1 1 140px}
+
+/* dash */
+.dash .card{background:var(--soft);border-radius:18px;padding:16px;margin-top:10px}
+.timer{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 14px}
+.timer i{display:block;height:100%;background:var(--red);width:100%}
+.drug{font:700 34px/1.05 var(--cond)}
+.drug span{font-size:20px;color:var(--mute);font-weight:600}
+.pt{font-size:17px;margin:6px 0 12px}
+.calc{font:600 15px Barlow,sans-serif;background:var(--card);border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 10px}
+.fb{margin-top:6px}
+
+/* review */
+.lab{font:600 15px var(--cond);color:var(--mute)}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+claude-header{display:flex;align-items:center;gap:6px;--claude-radius:12px;--claude-height:40px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.revcard{display:flex;gap:14px;align-items:center;text-align:left;width:100%;margin-top:10px;background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:16px;min-height:84px}
+.revcard .big{font:700 34px/1 var(--cond);color:var(--red);min-width:1.6em;text-align:center}
+.revcard b{font:700 22px/1.1 var(--cond);display:block}
+.revcard span span{font-size:15px;color:var(--mute)}
+.syncn{font-size:14px;color:var(--mute);margin:8px 0 0}
+.rsum{display:flex;gap:8px;margin:14px 0 4px}
+.rsum div{flex:1;background:var(--soft);border-radius:12px;padding:8px 10px;font-family:var(--cond);line-height:1}
+.rsum b{display:block;font-size:30px}
+.rsum span{font-size:14px;color:var(--mute);font-weight:600}
+.rgrp{margin-top:22px}
+.rgh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.rgh b{font:700 23px/1.1 var(--cond);display:block;margin:2px 0}
+.rdx{margin:6px 0 0;font-size:15px}
+.rdx span{font:700 14px var(--cond);color:var(--red);margin-right:6px}
+details.rcard{border:1.5px solid var(--line);border-radius:14px;margin:10px 0 0;padding:0;background:var(--card)}
+details.rcard>summary{display:grid;grid-template-columns:26px minmax(0,1fr) 18px;gap:10px;align-items:start;padding:11px 12px;min-height:56px;list-style:none}
+details.rcard>summary::-webkit-details-marker{display:none}
+details.rcard[open]{border-color:var(--ink)}
+details.rcard[open]>summary{border-bottom:1px solid var(--line)}
+.rcard .rs{display:block;font:700 14.5px/1.2 var(--cond);color:var(--c)}
+.rcard .rq{display:block;font-weight:600;line-height:1.35;margin:3px 0}
+.rcard .ry{display:block;font-size:14.5px;color:var(--mute);font-weight:500}
+.rcard .chev{font-weight:700;color:var(--mute);transition:transform .2s}
+.rcard[open] .chev{transform:rotate(180deg)}
+.rb{padding:10px 12px 14px}
+.rb .btn{width:auto}
+.olist li.me{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:8px;padding-inline:6px}
+.fixd{color:var(--good)}
+.rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.rbtns .btn{flex:1 1 150px}
+body.paused .mon.alarm .al{animation:none}
+.opt:disabled{color:inherit;opacity:1;cursor:default}
+@media (prefers-reduced-motion:reduce){.mon.alarm .al{animation:none}.sheet{transition:none}.rcard .chev{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section id="home">
+  <header class="hero paper">
+    <div class="wrap">
+      <div class="hrow"><h1>AF Shift</h1></div>
+      <p class="lede">An on-call simulator for atrial fibrillation. Take the page, read the chart, make the call, and watch the monitor answer. Every decision is scored against the AF algorithm: Harrison’s 22e and the 2023 ACC/AHA guideline.</p>
+    </div>
+    <div class="herostrip">
+      <canvas id="cvH" aria-label="Live ECG strip showing atrial fibrillation" role="img"></canvas>
+      <div class="herohr"><b id="hHR">112</b><span>AF · irregularly irregular</span></div>
+      <button class="ic" id="bPauseH" type="button" aria-pressed="false" style="position:absolute;left:max(16px,env(safe-area-inset-left));bottom:8px">Pause strip</button>
+    </div>
+    <div class="wrap cta">
+      <button class="btn" id="bStart" type="button">Start shift</button>
+      <button class="btn alt" id="bDash1" type="button">Dose dash</button>
+      <button class="btn alt" id="bRev1" type="button">My answers</button>
+      <button class="btn alt" id="bRef1" type="button">Algorithm</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="sec">
+      <h2>Tonight’s list</h2>
+      <p class="sub">Ten fictional patients, intern to fellow level. Titles give the complaint, not the diagnosis.</p>
+      <div class="beds" id="beds"></div>
+      <button class="dashcard" id="bDash2" type="button"><span class="big">15 s</span><span><b>Dose dash</b><span>Eight patients, 15 seconds each: pick the US label dose of a DOAC or antiarrhythmic.</span></span></button>
+      <button class="revcard" id="bRev2" type="button"><span class="big" id="revN">0</span><span><b>Review my answers</b><span id="revSub">Every question you answer lands here, with all the options and why each one scores as it does.</span></span></button>
+      <p class="syncn" id="syncNote"></p>
+    </section>
+
+    <section class="sec">
+      <h2>The algorithm you are playing</h2>
+      <p class="sub">The coloured step bar in each case tracks where you are.</p>
+      <ol class="algo" id="algoHome"></ol>
+    </section>
+
+    <footer>
+      <p>Built from the AF management algorithm poster: Harrison’s Principles of Internal Medicine 22e, Ch 258 (pp. 1947–1954), Ch 256 p. 1941, Ch 123 pp. 952–953; 2023 ACC/AHA/ACCP/HRS AF guideline (class and level of evidence in dark tags, such as <span class="loe">1 A</span> <span class="loe">2a B-R</span> <span class="loe">3: Harm</span>); 2025 SCAI/HRS LAAO guideline; CMS NCD 20.34; FDA labels. ★ = newer than Harrison. Brand names are US brands.</p>
+      <p>All patients are fictional. Doses are usual adult doses: check the label, renal function, interactions, QTc and your pharmacy protocol. For teaching; not a substitute for clinical judgment.</p>
+    </footer>
+  </div>
+</section>
+
+<section id="play" hidden>
+  <div class="top">
+    <div class="wrap">
+      <div class="bar">
+        <button class="ic" id="bBack" type="button" aria-label="Back to the list">‹ List</button>
+        <div class="ttl"><span id="pBed">Bed 1</span><b id="pTitle">Case</b></div>
+        <div class="sc"><span>Score</span><b id="pScore">0</b></div>
+      </div>
+      <div class="mon" id="pMon">
+        <div class="vit">
+          <div class="v hr"><span class="l">HR</span><b id="pHR">--</b><i id="pRh">rhythm ?</i></div>
+          <div class="v"><span class="l">BP</span><b id="pBP">--</b></div>
+          <div class="v"><span class="l">SpO₂ %</span><b id="pO2">--</b></div>
+        </div>
+        <div class="strip paper"><canvas id="cvP" aria-label="Patient ECG monitor" role="img"></canvas><span class="al">Alarm</span></div>
+      </div>
+      <div class="track" id="pTrack" aria-label="Algorithm step"></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="bar" style="min-height:0;gap:6px;flex-wrap:wrap">
+      <button class="ic" id="bAns" type="button">My answers · <span id="ansN">0</span></button>
+      <button class="ic" id="bRef2" type="button">Algorithm</button>
+      <button class="ic" id="bPause" type="button" aria-pressed="false">Pause monitor</button>
+      <button class="ic" id="bSnd" type="button" aria-pressed="false">Beep off</button>
+    </div>
+    <div class="tabs" id="pTabs" role="tablist" aria-label="Chart"></div>
+    <div class="tabc" id="pTab" role="tabpanel"></div>
+    <div class="q" id="pQ"></div>
+  </div>
+</section>
+
+<section id="debrief" hidden>
+  <div class="wrap db" id="dbBody" style="padding-top:max(20px,env(safe-area-inset-top))"></div>
+</section>
+
+<section id="review" hidden>
+  <div class="top">
+    <div class="wrap">
+      <div class="bar">
+        <button class="ic" id="bRBack" type="button">‹ Back</button>
+        <div class="ttl"><span id="rSub">Review</span><b>My answers</b></div>
+        <button class="ic" id="bROpen" type="button" aria-pressed="false">Open all</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap" id="rBody" style="padding-bottom:calc(36px + env(safe-area-inset-bottom))"></div>
+</section>
+
+<section id="dash" class="dash" hidden>
+  <div class="top">
+    <div class="wrap">
+      <div class="bar">
+        <button class="ic" id="bDBack" type="button" aria-label="Back to the list">‹ List</button>
+        <div class="ttl"><span id="dProg">Patient 1 of 8</span><b>Dose dash</b></div>
+        <div class="sc"><span>Score</span><b id="dScore">0</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap" id="dBody"></div>
+</section>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet off" id="sheet" role="dialog" aria-modal="true" aria-label="Feedback" hidden></div>
+<div class="pager" id="pager" hidden></div>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^}]+)\}/g,'<span class="loe">$1</span>');
+const paras=s=>String(s).split('\n').map(l=>'<p>'+fmt(l)+'</p>').join('');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const PTS={best:100,ok:50,bad:0};
+const VERD={best:['Best move','✓'],ok:['Acceptable','~'],bad:['Wrong call','✕']};
+const LETTERS='ABCDEFG';
+
+const STEPS=[null,
+ {k:'Recognize',c:'var(--s1)',b:'1',t:'Recognize & stabilize',p:'Irregularly irregular, no P waves. **Unstable because of the AF** (shock, ischemia, pulmonary edema, confusion) → synchronized DCCV {1 C-LD}. **Wide, bizarre, over 200** → pre-excited AF: procainamide or ibutilide, **no AV-nodal blockers** {3: Harm}.'},
+ {k:'Work-up',c:'var(--s2)',b:'2',t:'Work-up',p:'TTE for everyone (**LVEF steers every drug**); K, Mg, creatinine → CrCl, TSH, CBC. Find the driver. Pattern: paroxysmal ≤7 d, persistent >7 d, long-standing >12 mo, permanent = a decision.'},
+ {k:'Rate control',c:'var(--s3)',b:'3',t:'Rate control',p:'**LVEF ≤40% or wet**: β-blocker if not decompensated, digoxin {2a B-R}, IV amiodarone if critically ill; **no diltiazem or verapamil** {3: Harm}. **LVEF >40%**: β-blocker or diltiazem {1 B-R}. Resting target <100–110 {2a B-R}.'},
+ {k:'Stroke prevention',c:'var(--s4)',b:'4',t:'Stroke prevention',p:'Mechanical valve or moderate–severe MS → **warfarin**. Otherwise CHA₂DS₂-VASc: men ≥2, women ≥3 → **DOAC over warfarin** {1 A}; men 1, women 2 → consider {2a A}; men 0, women 1 → none. Label doses only. HAS-BLED fixes, never vetoes.'},
+ {k:'Cardioversion',c:'var(--s5)',b:'5',t:'Cardioversion',p:'AF ≥48 h or unknown onset → 3 weeks of uninterrupted OAC or TEE/CT {1 B-R}. Synchronized, biphasic ≥200 J. OAC ≥4 weeks after {1 B-NR}, then by score, not rhythm.'},
+ {k:'Rhythm control',c:'var(--s6)',b:'6',t:'Rhythm control',p:'Shared decision; early (within 1 year) {2a B-R}; HFrEF → ablation {1 A}. Drugs by the heart: normal → flecainide or propafenone + AV-nodal blocker; CAD → dronedarone, sotalol, dofetilide (**no class IC**); HFrEF → dofetilide or amiodarone.'},
+ {k:'Every visit',c:'var(--s7)',b:'7',t:'Every visit',p:'Lose ≥10% weight, exercise, cut alcohol {1 B-R}. Re-score yearly; recheck the DOAC dose. After PCI: DOAC + clopidogrel, aspirin only 1–4 weeks {1 A}; OAC alone after 1 year. No bridging for most procedures.'},
+ {k:'Watchman',c:'var(--s8)',b:'W',t:'Watchman (LAAO)',p:'Score ≥2 + a nonreversible contraindication to long-term OAC → LAAO {2a B-NR}. Medicare needs a shared-decision note. 45-day TEE or CT: step down only with no device thrombus and leak ≤5 mm. Aspirin lifelong.'}];
+
+const CHA=[['c','C','Heart failure or LVEF ≤40%',1],['h','H','Hypertension',1],['a2','A₂','Age ≥75',2],['d','D','Diabetes',1],['s2','S₂','Prior stroke, TIA or embolism',2],['v','V','Vascular: MI, PAD, aortic plaque',1],['a','A','Age 65–74',1],['f','Sc','Female sex',1]];
+
+const LVC={Intern:'var(--s3)',Resident:'var(--s5)',Fellow:'var(--s8)'};
+
+const CASES=[
+{id:'c1',bed:1,lv:'Intern',title:'Racing heart after a wedding',who:'42-year-old man',where:'ED',time:'07:10',
+ page:'ED bed 1: 42-year-old man, palpitations since 2 AM, HR 148 irregular. Please assess.',
+ rh:'af',hr:148,bp:[132,84],o2:98,label:'rhythm ?',
+ dx:'First episode of paroxysmal AF after binge drinking (“holiday heart”), CHA₂DS₂-VASc 0',
+ end:'He converted on his own at hour 9 and went home in sinus rhythm: no anticoagulant at a score of 0, a pill-in-the-pocket plan and an alcohol talk.',
+ tabs:{story:'**07:10, ED.** Woke at 02:00 with a pounding, irregular heartbeat after a wedding where he had about 10 drinks. Mildly lightheaded. No chest pain, syncope or dyspnea.\n**First episode.** No known heart disease. Runs twice a week.\n**PMH:** none. **Meds:** none. **Social:** 4–6 drinks on weekends, no tobacco, no stimulants.\n**Onset is certain:** his partner timed it at 02:00.',
+  exam:'Anxious, speaking in full sentences.\n**HR** 148 irregularly irregular · **BP** 132/84 · **SpO₂** 98% · **RR** 18 · **T** 36.9 °C\n**Weight** 90 kg · BMI 26\nNo murmur, JVP normal, lungs clear, no edema, no tremor or goiter.',
+  labs:'Drawn at triage; results come back as you go.',
+  img:'**Chest X-ray:** normal heart size, clear lungs.\n**Echo:** not yet.'},
+ n:[
+ {k:'pick',st:1,s:'Name the rhythm',q:'Look at the monitor strip. Name the rhythm.',after:{label:'AF'},cite:'Harrison Ch 258 pp.1947–1948, Fig 258-1',o:[
+  {t:'Atrial fibrillation with a rapid ventricular response',v:'best',w:'Irregularly irregular QRS, **no P waves**, a chaotic baseline (best seen in V1). Untreated AF usually runs at **110–160**.'},
+  {t:'Atrial flutter with variable block',v:'bad',w:'Flutter shows regular saw-tooth F waves; variable block makes the QRS irregular in repeating patterns. This baseline is chaotic, not saw-tooth.'},
+  {t:'Multifocal atrial tachycardia',v:'bad',w:'MAT has a **P wave before every QRS**, in at least three shapes. This strip has none.'},
+  {t:'Sinus tachycardia with frequent PACs',v:'bad',w:'Sinus beats carry P waves and run regularly between the ectopics. This strip has no organized atrial activity.'}]},
+ {k:'pick',st:1,s:'Stable or not?',q:'BP 132/84, alert, no chest pain, lungs clear. Is he unstable because of the AF?',cite:'Harrison Ch 258 p.1949; ACC/AHA 2023',o:[
+  {t:'No: work-up, rate control and stroke risk, all at once',v:'best',w:'Instability means **hypotension or shock, ongoing ischemia, pulmonary edema or altered mentation** caused by the AF. He has none, so Steps 2, 3 and 4 run in parallel.'},
+  {t:'Yes: synchronized cardioversion now',v:'bad',w:'Immediate DCCV {1 C-LD} is for AF causing shock, ischemia, pulmonary edema or confusion. A stable patient gets no emergency shock.'},
+  {t:'It is pre-excited AF: give procainamide',v:'bad',w:'Pre-excited AF is wide, bizarre and often over 200. His QRS is narrow at 148.'}]},
+ {k:'multi',st:2,s:'First-hour tests',q:'What do you send in the first hour? Pick all that fit.',after:{rep:{labs:'**K** 3.4 (low) · **Mg** 1.6 (low): replete both\n**Cr** 0.9 · **TSH** 1.2 · **Hb** 14.6'}},cite:'Harrison Ch 258 pp.1947–1950; ACC/AHA 2023',o:[
+  {t:'12-lead ECG',ok:true,w:'Confirms AF; check QTc, PR, pre-excitation, LVH and old MI.'},
+  {t:'K, Mg and creatinine',ok:true,w:'Low K and Mg feed AF; creatinine gives the CrCl for later drug doses.'},
+  {t:'TSH',ok:true,w:'Thyrotoxicosis is a driver to find and treat.'},
+  {t:'CBC',ok:true,w:'Part of the baseline AF panel.'},
+  {t:'Troponin',ok:false,w:'Only if ischemia is suspected. He has no chest pain.'},
+  {t:'Transthoracic echo',ok:true,w:'**Everyone with AF gets a TTE**: LVEF steers every drug choice, plus LA size and valves.'},
+  {t:'The exact onset time',ok:true,w:'Onset decides cardioversion (Step 5). His partner timed it at 02:00.'}]},
+ {k:'pick',st:3,s:'Rate control',q:'Bedside echo: normal LV, **LVEF about 60%**, normal valves. He weighs 90 kg; K and Mg are being replaced. Your first rate-control order?',add:{img:'**Bedside echo:** LVEF about 60%, normal valves, LA mildly enlarged, no effusion.'},cite:'ACC/AHA 2023 Table 21; Harrison Ch 258 p.1949',pearl:'RACE II: a lenient resting target under 110 was as good as under 80, and reached far more often (98% vs 67%).',o:[
+  {t:'IV diltiazem (Cardizem) 22.5 mg over 2 min (0.25 mg/kg), then 0.35 mg/kg after 15 min if needed, then 5–15 mg/h',v:'best',w:'LVEF over 40%: **β-blocker or non-DHP calcium-channel blocker** {1 B-R}. Dose on actual weight: 0.25 × 90 = 22.5 mg.',fx:{hr:102,bp:[124,78]}},
+  {t:'IV metoprolol (Lopressor) 2.5–5 mg over 2 min, up to 3 doses (15 mg)',v:'best',w:'Equally first-line with a normal LVEF {1 B-R}.',fx:{hr:106,bp:[126,80]}},
+  {t:'IV digoxin (Lanoxin) 0.5 mg alone',v:'ok',w:'Works, but slowly and weakly against adrenaline. Digoxin is first choice for **older, inactive** patients (RATE-AF) or as an add-on.',fx:{hr:136}},
+  {t:'IV amiodarone 150 mg over 1 h',v:'bad',w:'Not a first-line rate drug for a normal heart. It is the critically ill, low-LVEF option {2b B-NR} and **may cardiovert**.',fx:{hr:118}}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score his stroke risk. Tap every item that applies.',truth:[],why:'**Score 0.** No heart failure, hypertension, diabetes, vascular disease or prior stroke, and he is 42. Alcohol and the AF pattern are not in the score.',cite:'Harrison Fig 258-3; ACC/AHA 2023'},
+ {k:'pick',st:4,s:'Anticoagulation',q:'CHA₂DS₂-VASc 0 in a man. Long-term stroke prevention?',cite:'Harrison Fig 258-3; ACC/AHA 2023',o:[
+  {t:'No anticoagulant, no aspirin; re-score every year',v:'best',w:'Men 0 or women 1 is **under 1% a year: no OAC**. Aspirin adds nothing {3: No Benefit}. **Re-score yearly** {1 B-NR}: turning 65 or new hypertension changes the answer.'},
+  {t:'Aspirin 81 mg daily',v:'bad',w:'Aspirin is not stroke prevention in AF; at a score of 0 it only adds bleeding {3: No Benefit}.'},
+  {t:'Apixaban (Eliquis) 5 mg BID for life',v:'bad',w:'Under 1% a year, lifelong OAC costs more in bleeding than it prevents in stroke.'}]},
+ {k:'pick',st:5,s:'Cardioversion',q:'Hour 6: HR about 100 on treatment, still in AF. Onset at 02:00 is certain (under 12 h). He wants it over with.',cite:'ACC/AHA 2023; RACE 7 ACWAS',o:[
+  {t:'Keep rate control and wait; cardiovert later if he is still in AF',v:'best',w:'**Wait and see** is a real strategy: in **RACE 7**, 69% converted on their own within 48 h.'},
+  {t:'Synchronized DCCV today without a TEE: score 0, under 12 h',v:'ok',w:'Defensible. At a score of 0–1 and **under 12 h**, imaging or OAC before the shock is of uncertain benefit {2b C-LD}. Waiting often makes the shock unnecessary.'},
+  {t:'TEE first, then cardiovert',v:'ok',w:'Safe but low-yield here {2b C-LD}. Imaging first is advised mainly when the score is ≥2.'},
+  {t:'No cardioversion until 3 weeks of warfarin',v:'bad',w:'The 3-week rule is for AF **≥48 h or of unknown onset** {1 B-R}. His onset is known and recent.'}]},
+ {k:'info',st:5,s:'Hour 9',title:'Hour 9: he converts on his own',text:'P waves are back. Sinus rhythm at 76, BP 126/80.',fx:{rh:'sinus',hr:76,bp:[126,80],label:'Sinus'}},
+ {k:'pick',st:6,s:'Plan for recurrence',q:'Normal echo, no coronary disease. He asks for a plan if it happens again at home.',cite:'ACC/AHA 2023 Table 22',o:[
+  {t:'Pill-in-the-pocket: flecainide 300 mg (he is over 70 kg) plus an AV-nodal blocker, after a monitored first dose',v:'best',w:'For infrequent episodes in a **structurally normal heart** {2a A}. Flecainide 200 mg under 70 kg, 300 mg over.'},
+  {t:'Pill-in-the-pocket flecainide 300 mg on its own',v:'bad',w:'Without an AV-nodal blocker, flecainide can turn AF into **flutter that conducts 1:1** at a very fast rate.'},
+  {t:'Daily amiodarone',v:'bad',w:'Long-term amiodarone has **over 40% toxicity** (thyroid, liver, lung, skin): far too much for a first, alcohol-triggered episode.'},
+  {t:'Start dofetilide (Tikosyn) at home',v:'bad',w:'Dofetilide must start **in hospital for at least 3 days** {1 A}, and nothing here calls for it.'}]},
+ {k:'pick',st:7,s:'Drivers',q:'Discharge talk. Which advice has randomized-trial support for keeping AF away?',cite:'ACC/AHA 2023; Voskoboinik, NEJM 2020',pearl:'Stopping alcohol is an antiarrhythmic: recurrence 53% vs 73% with abstinence.',o:[
+  {t:'Cut down or stop alcohol',v:'best',w:'RCT in regular drinkers: recurrence **53% vs 73%** with abstinence {1 B-R}.'},
+  {t:'Give up coffee',v:'bad',w:'There is no need to stop caffeine {3: No Benefit}.'},
+  {t:'Take aspirin daily',v:'bad',w:'Not stroke prevention, and no effect on recurrence.'},
+  {t:'Stop running',v:'bad',w:'Exercise is recommended: aim for about 210 min a week, moderate to vigorous {1 B-R}.'}]}
+ ]},
+
+{id:'c2',bed:2,lv:'Intern',title:'Irregular pulse at a check-up',who:'68-year-old woman',where:'Clinic',time:'14:20',
+ page:'Clinic: 68-year-old woman, irregular pulse found at her annual visit, no symptoms. ECG done.',
+ rh:'af',hr:92,bp:[148,86],o2:97,label:'AF',
+ dx:'Persistent AF found incidentally, CHA₂DS₂-VASc 4, with fixable bleeding risks',
+ end:'Started apixaban 5 mg BID, stopped ibuprofen and aspirin, added a PPI, tightened her blood pressure, and booked a rhythm-control discussion.',
+ tabs:{story:'**Clinic visit.** Feels fine. A nurse noted an irregular pulse in the spring and again today. No palpitations, chest pain or dyspnea.\n**PMH:** hypertension, type 2 diabetes, knee osteoarthritis, **upper GI bleed from an NSAID ulcer 2 years ago** (healed).\n**Meds:** lisinopril 20 mg, metformin, **ibuprofen 400 mg most days**, **aspirin 81 mg** “for her heart” (no coronary disease).\n**Social:** lives with her daughter; **one fall last winter** on ice. Rarely drinks.',
+  exam:'**HR** 92 irregularly irregular · **BP** 148/86 · **SpO₂** 97%\n**Weight** 64 kg · BMI 27\nNo murmur, lungs clear, no edema. Gait steady.',
+  labs:'**Cr** 0.9 · **Hb** 12.8 · **K** 4.4 · **TSH** 2.1 · **A1c** 7.4%',
+  img:'**ECG:** AF at 92, narrow QRS, QTc 440.\n**48-h Holter:** AF the whole time, rate 70–118.\n**TTE:** LVEF 60%, LA 4.8 cm, no mitral stenosis, no prosthetic valve.'},
+ n:[
+ {k:'pick',st:2,s:'Name the pattern',q:'AF on the Holter the whole time, and an irregular pulse since the spring, about 8 months ago. Which pattern?',cite:'Harrison Table 258-1; ACC/AHA 2023',pearl:'The pattern does not change stroke risk: anticoagulate paroxysmal AF like persistent AF.',o:[
+  {t:'Paroxysmal',v:'bad',w:'Paroxysmal AF ends **within 7 days**. Hers has not stopped.'},
+  {t:'Persistent',v:'best',w:'**More than 7 days, less than a year.** ACC/AHA stage 3B.'},
+  {t:'Long-standing persistent',v:'bad',w:'That needs **more than 12 months** of continuous AF.'},
+  {t:'Permanent',v:'bad',w:'Permanent AF is a **joint decision to stop rhythm control**, not a duration.'}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score her stroke risk. Tap every item that applies.',truth:['h','d','a','f'],why:'**Score 4:** hypertension, diabetes, age 65–74 and female sex. Her old GI bleed is a **bleeding** factor, not a stroke one. Harrison’s chart puts a score of 4 at about **4% a year**.',cite:'Harrison Fig 258-3; ACC/AHA 2023'},
+ {k:'pick',st:4,s:'Anticoagulate?',q:'CHA₂DS₂-VASc 4. No mechanical valve, no mitral stenosis. Decision?',cite:'Harrison Fig 258-3; ACC/AHA 2023',o:[
+  {t:'Start an anticoagulant, a DOAC rather than warfarin',v:'best',w:'Women ≥3 (≥2% a year) → **OAC {1 A}**, with a **DOAC over warfarin {1 A}**. Across all DOAC trials: stroke RR 0.81, intracranial bleeding RR 0.48, death RR 0.90.'},
+  {t:'Keep aspirin alone; it is safer with her bleed history',v:'bad',w:'Aspirin instead of OAC is **3: Harm**. AVERROES: apixaban vs aspirin, stroke 1.6% vs 3.7% a year, with the **same major bleeding**.'},
+  {t:'No anticoagulant: her bleeding score is too high',v:'bad',w:'HAS-BLED alone should **not decide** who gets OAC {3: No Benefit}. Use it to fix things.'}]},
+ {k:'pick',st:4,s:'The falls question',q:'Her daughter: “She fell last winter. Won’t a blood thinner make a fall deadly?”',cite:'ACC/AHA 2023; Man-Son-Hing 1999',o:[
+  {t:'“Falls are not a reason to hold it; the stroke protection is worth far more.”',v:'best',w:'A patient would need about **295 falls a year** before warfarin stopped being the better choice (Man-Son-Hing 1999).'},
+  {t:'“You’re right. We’ll wait until she is steadier.”',v:'bad',w:'Withholding OAC because of falls alone is on the algorithm’s AVOID list.'},
+  {t:'“We’ll use aspirin as a compromise.”',v:'bad',w:'Aspirin is not stroke prevention {3: Harm}, and it still bleeds.'}]},
+ {k:'pick',st:4,s:'Pick the DOAC',q:'Prior GI bleed; 68 years, 64 kg, creatinine 0.9. Which drug and dose?',cite:'Harrison Table 258-2; ARISTOTLE; US labels',o:[
+  {t:'Apixaban (Eliquis) 5 mg BID',v:'best',w:'In ARISTOTLE apixaban had **no excess GI bleeding** and 31% less major bleeding than warfarin. Full dose: she meets **none** of age ≥80, weight ≤60 kg, creatinine ≥1.5.'},
+  {t:'Apixaban 2.5 mg BID, to be safe',v:'bad',w:'She meets 0 of the 3 criteria. **Off-label underdosing is 3: Harm.**'},
+  {t:'Rivaroxaban (Xarelto) 20 mg with the evening meal',v:'ok',w:'Effective and once daily, but **more GI bleeding** than warfarin: not the first pick after a GI bleed.'},
+  {t:'Dabigatran (Pradaxa) 150 mg BID',v:'ok',w:'Beat warfarin on stroke (RE-LY), but **more GI bleeding** at 150 mg.'}]},
+ {k:'multi',st:4,s:'Fix the bleeding risk',q:'HAS-BLED is for fixing, not vetoing. What do you change today? Pick all that fit.',cite:'ACC/AHA 2023: fix modifiable bleeding risks (1 B-NR)',o:[
+  {t:'Stop the daily ibuprofen',ok:true,w:'NSAIDs on top of OAC are a fixable bleeding risk.'},
+  {t:'Stop aspirin: no coronary indication',ok:true,w:'Aspirin on top of a DOAC adds bleeding and no stroke protection.'},
+  {t:'Add a PPI for her GI-bleed history',ok:true,w:'A PPI if there is GI risk.'},
+  {t:'Tighten her blood pressure (148/86)',ok:true,w:'Uncontrolled hypertension raises bleeding (and stroke) risk.'},
+  {t:'Stop lisinopril',ok:false,w:'Her BP is too high, not too low: it needs more treatment.'},
+  {t:'Add clopidogrel',ok:false,w:'Antiplatelets are bleeding risks to remove, not add.'}]},
+ {k:'pick',st:6,s:'Rate or rhythm?',q:'She feels well. AF found within the past year; she has hypertension and diabetes. Rate or rhythm control?',cite:'ACC/AHA 2023; EAST-AFNET 4',o:[
+  {t:'A shared decision that offers early rhythm control',v:'best',w:'Rhythm control **within 1 year of diagnosis** is reasonable {2a B-R}. EAST-AFNET 4: CV death, stroke, or HF or ACS admission **HR 0.79**.'},
+  {t:'Rate control only: rhythm control never helps',v:'ok',w:'Rate control is a legitimate strategy (AFFIRM), but newer data favor **offering** early rhythm control. Decide together {1 B-NR}.'},
+  {t:'Start amiodarone today; no discussion needed',v:'bad',w:'It skips the shared decision, and amiodarone carries **over 40% long-term toxicity**: a last-line drug for a structurally normal heart.'}]},
+ {k:'multi',st:7,s:'Every visit',q:'Six months later. What belongs on every follow-up? Pick all that fit.',cite:'ACC/AHA 2023',o:[
+  {t:'Re-score stroke and bleeding risk',ok:true,w:'At every visit, at least yearly {1 B-NR}.'},
+  {t:'Recheck age, weight and creatinine against the apixaban dose',ok:true,w:'Turning 80 or dropping to 60 kg can change the dose.'},
+  {t:'CBC',ok:true,w:'Watch for silent GI blood loss.'},
+  {t:'Monthly INR',ok:false,w:'INR monitoring is for warfarin, not apixaban.'},
+  {t:'Stop the DOAC if she is in sinus rhythm',ok:false,w:'OAC follows the **score, not the rhythm**.'},
+  {t:'Ask about adherence and new interacting drugs',ok:true,w:'P-gp and CYP3A4 interactions {1 C-LD}.'}]}
+ ]},
+
+{id:'c3',bed:3,lv:'Intern',title:'Feverish, fast and falling BP',who:'78-year-old man',where:'ED → ICU',time:'22:40',
+ page:'ED bed 3: 78-year-old man, fever and cough, BP 86/52, HR 132 irregular. Monitor alarming.',
+ rh:'af',hr:132,bp:[86,52],o2:90,label:'AF',
+ dx:'New AF driven by pneumonia with septic shock',
+ end:'Treated the sepsis, not the monitor: the AF settled without a shock, and he went home in sinus rhythm with the stroke decision documented and follow-up booked.',
+ tabs:{story:'**22:40.** Three days of cough, fever and rigors; confused this evening according to his wife, now oriented. Never told of an irregular heartbeat.\n**PMH:** hypertension, BPH. **Meds:** amlodipine, tamsulosin.\n**No chest pain.**',
+  exam:'Flushed, warm, dry mucosa.\n**HR** 132 irregularly irregular · **BP** 86/52 (MAP 63) · **SpO₂** 90% on 4 L · **RR** 26 · **T** 39.1 °C\nBronchial breathing and crackles at the right base. Flat neck veins. No edema.',
+  labs:'**Lactate** 3.8 · **WBC** 18.2 · **Cr** 1.6 · **K** 3.2 · **Mg** 1.5 · **Troponin** mildly raised, flat',
+  img:'**CXR:** right lower lobe consolidation.\n**ECG:** AF at 132, narrow QRS, no ST elevation.\n**Bedside echo:** LVEF about 55%, small collapsing IVC.'},
+ n:[
+ {k:'pick',st:1,s:'Is the AF the problem?',q:'BP 86/52, lactate 3.8, HR 132 in new AF. Is the AF causing his shock?',cite:'Harrison Ch 258 p.1947; ACC/AHA 2023',o:[
+  {t:'No, the sepsis is. Fluids, cultures and antibiotics now; the rate often settles with treatment',v:'best',w:'Ask **what drove it**: sepsis heads the list. Treat the driver and the rate often settles with it (Harrison).',fx:{hr:124,bp:[96,54]}},
+  {t:'Yes: synchronized DCCV now',v:'bad',w:'Immediate DCCV is for instability **caused by** the AF. His shock is septic, and a shock does not treat the sepsis that drove the AF.'},
+  {t:'IV diltiazem 20 mg to slow him down',v:'bad',w:'A vasodilating calcium-channel blocker in septic hypotension drops the pressure further.',fx:{bp:[72,42],hr:120}},
+  {t:'IV metoprolol 5 mg',v:'bad',w:'β-blockade removes the compensating tachycardia of sepsis and lowers the BP further.',fx:{bp:[76,44],hr:118}}]},
+ {k:'info',st:1,s:'Four hours later',title:'Four hours later',text:'30 mL/kg crystalloid given, cultures drawn, antibiotics running, low-dose norepinephrine started. MAP 67, lactate 2.4, HR 118, still in AF.',fx:{hr:118,bp:[102,56],o2:94}},
+ {k:'multi',st:3,s:'What helps the rate',q:'Still AF at 118 on low-dose norepinephrine. Pick everything that helps now.',cite:'ACC/AHA 2023 Table 21; Harrison Ch 258 p.1949',o:[
+  {t:'Replace K (3.2) and Mg (1.5)',ok:true,w:'Low K and Mg feed AF; **IV magnesium** is a useful add-on {2a A}.'},
+  {t:'Keep treating the source',ok:true,w:'Antibiotics and source control are the real rate control here.'},
+  {t:'If the rate stays fast and limits the BP: esmolol or IV amiodarone',ok:true,w:'**Esmolol** wears off in minutes, good when BP is labile. IV amiodarone is the critically ill option {2b B-NR}, but it **may cardiovert**, so cover the stroke risk.'},
+  {t:'An IV diltiazem bolus',ok:false,w:'Hypotension on a vasopressor is the wrong moment for a vasodilating bolus.'},
+  {t:'Synchronized DCCV now',ok:false,w:'He is not unstable from the AF, and the driver is still active.'}]},
+ {k:'info',st:1,s:'Day 3',title:'Day 3',text:'Afebrile and off norepinephrine. He converts to sinus rhythm at 76 on his own.',fx:{rh:'sinus',hr:76,bp:[128,72],o2:96,label:'Sinus'}},
+ {k:'multi',st:7,s:'Before he leaves',q:'Discharge day. What goes on the AF checklist? Pick all that fit.',cite:'ACC/AHA 2023; 2026 AHA/ACC AF performance measures',o:[
+  {t:'The stroke score in the note, with the OAC decision beside it',ok:true,w:'His CHA₂DS₂-VASc is 3 (age ≥75 scores 2, hypertension 1): the decision has to be written down.'},
+  {t:'TTE, CBC, metabolic panel and TSH done',ok:true,w:'These are the 2026 AHA/ACC AF performance measures at diagnosis.'},
+  {t:'Follow-up booked to revisit the rhythm and anticoagulation',ok:true,w:'Recurrence is common and often silent.'},
+  {t:'Aspirin 81 mg “for the AF”',ok:false,w:'Aspirin is not stroke prevention.'},
+  {t:'Chart it as “lone AF”',ok:false,w:'ACC/AHA retired “lone”, “chronic” and “valvular / nonvalvular” AF.'}]}
+ ]},
+
+{id:'c4',bed:4,lv:'Intern',title:'Breathless on the stairs',who:'38-year-old woman',where:'Clinic → ward',time:'10:05',
+ page:'Clinic: 38-year-old woman, 2 months of breathlessness on stairs, palpitations for 3 days, HR 118 irregular.',
+ rh:'af',hr:118,bp:[112,70],o2:97,label:'AF',
+ dx:'AF with severe rheumatic mitral stenosis: warfarin territory, whatever the score',
+ end:'Warfarin started with an INR goal of 2–3 despite a score of 1, rate controlled, and referred to the valve team.',
+ tabs:{story:'**Two months** of breathlessness climbing stairs, and palpitations for 3 days. One episode of blood-streaked sputum.\n**History:** rheumatic fever at age 9, then years of monthly penicillin injections.\n**PMH:** nothing else. **Meds:** none. **Not pregnant**; has an IUD.',
+  exam:'**HR** 118 irregularly irregular · **BP** 112/70 · **SpO₂** 97% · **RR** 20\n**Weight** 58 kg\nAt the apex: a **loud S1**, an **opening snap**, then a **low-pitched diastolic rumble**. Faint crackles at both bases. No edema.',
+  labs:'**Cr** 0.7 · **Hb** 12.1 · **TSH** 1.8 · **K** 4.1',
+  img:'**ECG:** AF at 118, narrow QRS.\n**TTE:** pending.'},
+ n:[
+ {k:'pick',st:2,s:'The murmur',q:'Loud S1, opening snap, then a low-pitched diastolic rumble at the apex, after rheumatic fever. What is the valve lesion?',after:{rep:{img:'**ECG:** AF at 118, narrow QRS.\n**TTE:** rheumatic **mitral stenosis**, valve area 1.1 cm² (severe), mean gradient 11 mmHg, LA 5.4 cm, LVEF 62%.'}},cite:'TTE for every AF patient, looking for mitral stenosis (Harrison Ch 258 pp.1949–1950)',o:[
+  {t:'Mitral stenosis',v:'best',w:'The classic findings of rheumatic **mitral stenosis**. It changes the anticoagulant, so the echo matters.'},
+  {t:'Aortic stenosis',v:'bad',w:'AS is a harsh systolic ejection murmur at the right upper sternal border.'},
+  {t:'Mitral regurgitation',v:'bad',w:'MR is holosystolic at the apex and radiates to the axilla.'},
+  {t:'Hypertrophic cardiomyopathy',v:'bad',w:'HCM gives a systolic murmur that gets louder with Valsalva.'}]},
+ {k:'pick',st:3,s:'Rate control',q:'LVEF 62%. Which rate-control drug first?',cite:'ACC/AHA 2023 Table 21',o:[
+  {t:'Metoprolol',v:'best',w:'LVEF over 40%: β-blocker or non-DHP CCB {1 B-R}. A slower rate also lengthens diastole, which a narrow mitral valve needs.',fx:{hr:88}},
+  {t:'Diltiazem',v:'best',w:'Also first-line with a preserved LVEF {1 B-R}.',fx:{hr:90}},
+  {t:'Digoxin alone',v:'ok',w:'An add-on, or the first choice in older, inactive patients. She is 38.',fx:{hr:106}},
+  {t:'Ibutilide to cardiovert her',v:'bad',w:'That is rhythm control, and her AF has lasted days: cardioversion needs 3 weeks of OAC or a TEE first {1 B-R}.'}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score her stroke risk. Tap every item that applies.',truth:['f'],why:'**Score 1:** female sex only. On the score alone she would get no anticoagulant. Now look at her valve.',cite:'Harrison Fig 258-3'},
+ {k:'pick',st:4,s:'Anticoagulant',q:'CHA₂DS₂-VASc 1, but **severe rheumatic mitral stenosis**. What do you start?',cite:'Harrison Ch 258 pp.1950–1951; ACC/AHA 2023; INVICTUS',o:[
+  {t:'Warfarin, INR 2–3, whatever the score',v:'best',w:'Moderate–severe mitral stenosis or a mechanical valve → **warfarin {1 B-R}**; the score does not apply.'},
+  {t:'Apixaban (Eliquis) 5 mg BID',v:'bad',w:'DOACs failed here. **INVICTUS**: rivaroxaban did worse than a VKA in rheumatic AF, with **more deaths**.'},
+  {t:'Nothing: a score of 1 in a woman means no OAC',v:'bad',w:'The valve overrides the score.'},
+  {t:'Aspirin',v:'bad',w:'Aspirin is not stroke prevention.'}]},
+ {k:'pick',st:4,s:'Say it right',q:'The old chart says “valvular AF”. What does ACC/AHA 2023 want you to write instead?',cite:'ACC/AHA 2023',o:[
+  {t:'“AF with moderate–severe mitral stenosis” (or “with a mechanical valve”)',v:'best',w:'ACC/AHA retired **valvular / nonvalvular**, along with “chronic” and “lone” AF.'},
+  {t:'“Rheumatic AF”',v:'bad',w:'Not the guideline term.'},
+  {t:'“Nonvalvular AF”',v:'bad',w:'Both “valvular” and “nonvalvular” were retired.'}]},
+ {k:'pick',st:4,s:'The contrast case',q:'Next bed: a 74-year-old with AF and a **bioprosthetic mitral valve** placed 2 years ago. Which anticoagulant?',cite:'ACC/AHA 2023; RIVER',o:[
+  {t:'A DOAC is fine',v:'best',w:'Bioprosthetic valves, repairs, regurgitation and aortic stenosis: **DOAC over warfarin {1 B-NR}**. RIVER: rivaroxaban matched warfarin with a bioprosthetic mitral valve.'},
+  {t:'Warfarin only: any valve means warfarin',v:'bad',w:'Only **mechanical valves and moderate–severe mitral stenosis** need warfarin.'},
+  {t:'No anticoagulant: the valve is tissue',v:'bad',w:'He still has AF; anticoagulation follows his stroke score. Age 74 alone scores 1.'}]}
+ ]},
+
+{id:'c5',bed:5,lv:'Resident',title:'Dizzy and racing at the gym',who:'24-year-old man',where:'ED',time:'18:30',
+ page:'ED bed 5: 24-year-old man, racing heart at the gym, HR about 230 and irregular, BP 108/66. Come now.',
+ rh:'wpw',hr:228,bp:[108,66],o2:98,label:'rhythm ?',
+ dx:'Pre-excited AF in Wolff-Parkinson-White syndrome',
+ end:'Converted to sinus rhythm, WPW pattern confirmed on the ECG, and booked for accessory-pathway ablation.',
+ tabs:{story:'**18:30.** Sudden racing heart and dizziness during a weightlifting session 40 minutes ago. Brief spells of “fluttering” as a teenager that stopped on their own.\n**PMH:** none. **Meds:** a pre-workout supplement. No recreational drugs.',
+  exam:'Pale, alert, oriented.\n**HR** about 230, irregular · **BP** 108/66 · **SpO₂** 98% · **RR** 22\n**Weight** 78 kg. Lungs clear.',
+  labs:'**K** 3.9 · **Mg** 2.0 · **TSH** pending · **Troponin** pending',
+  img:'**12-lead ECG:** irregular and very fast; **wide QRS complexes that change shape from beat to beat**; shortest R-R about **200 ms**.'},
+ n:[
+ {k:'pick',st:1,s:'Name the rhythm',q:'Look at the strip and the 12-lead description. What is it?',after:{label:'Pre-excited AF'},cite:'Harrison Ch 256 p.1941; Ch 258 p.1948',o:[
+  {t:'Pre-excited AF: AF conducting down an accessory pathway',v:'best',w:'Irregular, over 200, with **wide, bizarre QRS complexes that change beat to beat**. A shortest R-R **under 250 ms** means a high risk of VF.'},
+  {t:'AF with a bundle branch block (aberrancy)',v:'bad',w:'Aberrancy keeps **one** bundle-branch shape, usually under 200. These complexes change shape beat to beat.'},
+  {t:'Monomorphic ventricular tachycardia',v:'bad',w:'Monomorphic VT is regular with a single QRS shape. This rhythm is irregularly irregular.'},
+  {t:'AF with a rapid ventricular response',v:'bad',w:'Ordinary AF conducts through the AV node: narrow QRS, rarely over 200.'}]},
+ {id:'drug',k:'pick',st:1,s:'Stable pre-excited AF',q:'BP 108/66, alert. Which drug?',cite:'Harrison Ch 256 p.1941; ACC/AHA 2023',o:[
+  {t:'IV procainamide 1 g over 30 min, then 2 mg/min',v:'best',go:'conv',w:'Stable pre-excited AF → **IV procainamide or ibutilide {1 C-LD}**: they slow conduction down the pathway itself.',fx:{hr:150}},
+  {t:'IV ibutilide (Corvert) 1 mg over 10 min',v:'best',go:'conv',w:'Also {1 C-LD}. Watch the QTc and keep him monitored for at least 4 h (torsades).',fx:{hr:150}},
+  {t:'IV diltiazem 20 mg',v:'bad',go:'vf',w:'**No AV-nodal blockers** in pre-excited AF {3: Harm}. Blocking the node sends every impulse down the pathway.',fx:{rh:'vf',hr:0,bp:[0,0],o2:0,label:'VF'}},
+  {t:'IV amiodarone 150 mg',v:'bad',go:'vf',w:'**IV amiodarone is on the harm list too** {3: Harm B-NR}: its AV-nodal effect comes first.',fx:{rh:'vf',hr:0,bp:[0,0],o2:0,label:'VF'}}]},
+ {id:'vf',k:'pick',st:1,s:'Code',q:'**He goes limp. No pulse.** The monitor shows ventricular fibrillation. Now?',next:'drug2',after:{rh:'wpw',hr:210,bp:[96,60],o2:96,label:'Pre-excited AF'},cite:'ACLS; ACC/AHA 2023',o:[
+  {t:'Start CPR and defibrillate, unsynchronized',v:'best',w:'VF needs an **unsynchronized** shock at the defibrillator’s recommended biphasic energy, with CPR (ACLS). One shock brings back a pulse.'},
+  {t:'Synchronized cardioversion at 200 J',v:'bad',w:'There is no R wave to synchronize to in VF, so a synchronized shock may never fire. The team switches to unsynchronized defibrillation, and one shock brings back a pulse.'},
+  {t:'IV amiodarone 300 mg before any shock',v:'bad',w:'Shock first: defibrillation treats VF, and drugs come after shocks (ACLS). The team defibrillates, and one shock brings back a pulse.'}]},
+ {id:'drug2',k:'pick',st:1,s:'After the shock',q:'Pulse back after one shock: pre-excited AF again at 210, BP 96/60. Now what?',next:'conv',cite:'Harrison Ch 256 p.1941; ACC/AHA 2023',o:[
+  {t:'IV procainamide 1 g over 30 min, then 2 mg/min',v:'best',w:'Slows the pathway itself {1 C-LD}.',fx:{hr:150}},
+  {t:'Synchronized cardioversion under sedation',v:'best',w:'With a borderline BP after an arrest, DCCV is the surest fix: unstable pre-excited AF → **DCCV {1 B-NR}**.'},
+  {t:'IV adenosine 6 mg',v:'bad',w:'Adenosine is an AV-nodal blocker: the same harm as before.'}]},
+ {id:'conv',k:'info',st:1,s:'Sinus rhythm',title:'Sinus rhythm',text:'He converts to sinus rhythm at 84, BP 118/72. The new ECG shows a **short PR and a slurred upstroke of the QRS (delta wave)**: Wolff-Parkinson-White.',fx:{rh:'sinus',hr:84,bp:[118,72],o2:98,label:'Sinus, delta wave'}},
+ {k:'pick',st:6,s:'Long-term plan',q:'He is 24 and wants to keep lifting. Long-term plan?',cite:'Harrison Ch 256 p.1941; ACC/AHA 2023',o:[
+  {t:'Catheter ablation of the accessory pathway',v:'best',w:'Pre-excited AF → **ablate the pathway {1 B-NR}**: it removes the route that nearly killed him.'},
+  {t:'Oral verapamil to prevent recurrences',v:'bad',w:'An AV-nodal blocker: the very class that can push pre-excited AF into VF.'},
+  {t:'Digoxin',v:'bad',w:'Also an AV-nodal blocker, and on the harm list.'},
+  {t:'Observe: he is in sinus rhythm now',v:'bad',w:'He had pre-excited AF with a shortest R-R near 200 ms: the pathway is dangerous.'}]}
+ ]},
+
+{id:'c6',bed:6,lv:'Resident',title:'Can’t lie flat',who:'71-year-old woman',where:'ED → ward',time:'03:15',
+ page:'ED bed 6: 71-year-old woman, sleeping in a chair, legs swollen, HR 138 irregular, SpO₂ 91%.',
+ rh:'af',hr:138,bp:[104,68],o2:91,label:'AF',
+ dx:'AF with a fast rate and new HFrEF (LVEF 25%): suspected tachycardia-mediated cardiomyopathy',
+ end:'Rate controlled with digoxin and diuresis, apixaban 5 mg BID started, and amiodarone bridging her to catheter ablation for a suspected AF-cardiomyopathy.',
+ tabs:{story:'**03:15.** Three weeks of worsening breathlessness; now **sleeping in a chair**; ankles swollen; palpitations “on and off” for a month. No chest pain.\n**PMH:** hypertension, type 2 diabetes.\n**Meds:** lisinopril 10 mg, metformin.\n**Social:** never smoked, no alcohol.',
+  exam:'Speaking in short sentences, comfortable sitting up on 2 L.\n**HR** 138 irregularly irregular · **BP** 104/68 · **SpO₂** 91% → 95% on 2 L · **RR** 26\n**Weight** 68 kg\nJVP 12 cm, crackles at both bases, 2+ leg edema, no murmur.',
+  labs:'**BNP** 1,850 · **Cr** 1.1 · **K** 4.2 · **Mg** 2.0 · **TSH** 0.9 · **Troponin** low, flat · **Hb** 12.4',
+  img:'**CXR:** cardiomegaly, interstitial edema, small effusions.\n**ECG:** AF at 138, narrow QRS, no acute ST change.\n**Echo:** not yet.'},
+ n:[
+ {k:'pick',st:2,s:'The result that picks the drug',q:'Before you push a rate drug, which single result changes **which** drug you give?',after:{add:{img:'**Bedside echo:** **LVEF about 25%**, dilated LV, global hypokinesis, no significant mitral stenosis.'}},cite:'Harrison Ch 258 pp.1949–1950',o:[
+  {t:'LVEF on a bedside echo',v:'best',w:'**LVEF steers every drug choice**: it decides whether diltiazem is allowed.'},
+  {t:'BNP',v:'ok',w:'Confirms heart failure, but not whether the LVEF is reduced.'},
+  {t:'TSH',v:'ok',w:'Finds a driver, but does not pick tonight’s drug.'}]},
+ {k:'pick',st:3,s:'Rate control',q:'**LVEF 25%** and she is congested. Which rate drug?',cite:'ACC/AHA 2023; Harrison Ch 258 p.1949',pearl:'RATE-AF: digoxin matched bisoprolol on quality of life, with fewer adverse events (25% vs 64%).',o:[
+  {t:'IV diltiazem 0.25 mg/kg',v:'bad',w:'**No IV diltiazem or verapamil** with moderate–severe LV dysfunction {3: Harm B-NR}: they weaken a failing heart.',fx:{bp:[78,48],hr:122}},
+  {t:'IV metoprolol 5 mg, repeated',v:'bad',w:'β-blockers suit the weak heart that is **not decompensated** {1 B-R}. She is wet tonight; start an oral β-blocker once she is dry.',fx:{bp:[92,58],hr:124}},
+  {t:'IV digoxin 0.5 mg, then 0.25 mg q6h (max 1.5 mg/24 h), plus an IV diuretic',v:'best',w:'Digoxin {2a B-R} slows the rate **without weakening the heart**, though slowly. Diuresis treats the congestion.',fx:{hr:112,bp:[106,66],o2:95}},
+  {t:'IV amiodarone 150–300 mg over 1 h, then an infusion',v:'ok',w:'The critically ill option {2b B-NR}. It **may cardiovert**, so the stroke risk has to be covered.',fx:{hr:110}}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score her stroke risk. Tap every item that applies.',truth:['c','h','d','a','f'],why:'**Score 5:** heart failure or LVEF ≤40%, hypertension, diabetes, age 65–74, female.',cite:'Harrison Fig 258-3'},
+ {k:'pick',st:4,s:'Anticoagulant and dose',q:'Score 5. 71 years, 68 kg, creatinine 1.1. Which anticoagulant?',cite:'Harrison Table 258-2; US labels; ACTIVE W',o:[
+  {t:'Apixaban (Eliquis) 5 mg BID',v:'best',w:'DOAC over warfarin {1 A}. She meets **none** of the 2.5-mg criteria (age ≥80, weight ≤60 kg, creatinine ≥1.5).'},
+  {t:'Apixaban 2.5 mg BID, because of the heart failure',v:'bad',w:'Heart failure is not a dose criterion. **Off-label underdosing is 3: Harm.**'},
+  {t:'Warfarin, INR 2–3',v:'ok',w:'It works, but a **DOAC is preferred over warfarin {1 A}**.'},
+  {t:'Aspirin plus clopidogrel',v:'bad',w:'Antiplatelets instead of OAC: **3: Harm**. ACTIVE W: clopidogrel + aspirin lost to warfarin.'}]},
+ {k:'pick',st:6,s:'Rate or rhythm?',q:'Day 3: 4 kg diuresed, HR about 100, still in AF. New HFrEF after a month of fast AF. What is your thinking?',cite:'ACC/AHA 2023; CASTLE-AF',o:[
+  {t:'Suspect AF-mediated cardiomyopathy: aim for rhythm control and refer for ablation',v:'best',w:'New HFrEF + AF → **suspect AF-cardiomyopathy** {1 B-NR}; LV dysfunction with persistent AF → **rhythm control** {1 B-R}; ablation in HFrEF {1 A}. CASTLE-AF: death **HR 0.53**.'},
+  {t:'Rate control is enough; the HFrEF is permanent',v:'bad',w:'Tachycardia-mediated cardiomyopathy **reverses** once the rate or rhythm is controlled. Don’t write it off.'},
+  {t:'Start dronedarone (Multaq)',v:'bad',w:'**No dronedarone** with NYHA III–IV or decompensation in the past 4 weeks {3: Harm}.'},
+  {t:'Start flecainide',v:'bad',w:'Class IC drugs are for structurally normal hearts, **never with LVEF ≤40%**.'}]},
+ {k:'pick',st:6,s:'Drug before ablation',q:'Ablation is weeks away; she needs an antiarrhythmic that is safe in HFrEF. CrCl = (140 − 71) × 68 ÷ (72 × 1.1) × 0.85 ≈ **50 mL/min**.',cite:'ACC/AHA 2023 Table 23; US labels',o:[
+  {t:'Amiodarone (Pacerone): load to 6–10 g, then 100–200 mg daily',v:'best',w:'HFrEF: **amiodarone {2a B-NR}** or dofetilide. Safe in a weak heart; check TSH and LFTs every 6 months.'},
+  {t:'Dofetilide (Tikosyn) 250 µg BID, started in hospital for at least 3 days',v:'best',w:'HFrEF: **dofetilide {2a A}**, started in hospital for ≥3 days {1 A}. CrCl 40–60 → 250 µg BID.'},
+  {t:'Dofetilide 500 µg BID',v:'bad',w:'500 µg BID is for **CrCl over 60**. At about 50 the dose is 250 µg BID; overdosing raises the risk of torsades.'},
+  {t:'Dronedarone 400 mg BID',v:'bad',w:'Harmful after a recent decompensation {3: Harm}.'}]},
+ {k:'pick',st:5,s:'Cover the conversion',q:'You start amiodarone, which may convert her to sinus. She has been in AF for at least a month. What must be true first?',cite:'Harrison Ch 258 p.1949; ACC/AHA 2023',o:[
+  {t:'3 weeks of uninterrupted anticoagulation, or a TEE or CT showing no LAA thrombus',v:'best',w:'AF ≥48 h → 3 weeks of therapeutic OAC **or** imaging {1 B-R}, then OAC for ≥4 weeks after {1 B-NR}. A chemical conversion carries the same risk as a shock.'},
+  {t:'Nothing: it is a drug, not a shock',v:'bad',w:'Any return to sinus rhythm, by drug or by shock, can dislodge a clot. Cover the stroke risk.'},
+  {t:'24 hours of heparin is enough',v:'bad',w:'The rule is 3 weeks of uninterrupted therapeutic OAC, or imaging.'}]},
+ {k:'pick',st:7,s:'Interaction',q:'She is still on digoxin 0.125 mg daily when amiodarone starts. What do you do?',cite:'ACC/AHA 2023 Table 21; US labels',o:[
+  {t:'Cut the digoxin dose and check a level; aim for under 1.2 ng/mL',v:'best',w:'**Amiodarone raises digoxin levels.** Keep the level **under 1.2 ng/mL** {2a}.'},
+  {t:'Nothing: they don’t interact',v:'bad',w:'Amiodarone raises digoxin (and warfarin) levels.'},
+  {t:'Stop apixaban: amiodarone thins the blood',v:'bad',w:'The anticoagulant stays: her stroke risk has not changed.'}]}
+ ]},
+
+{id:'c7',bed:7,lv:'Resident',title:'Booked for a shock',who:'63-year-old man',where:'Cardioversion suite',time:'08:00',
+ page:'Procedure list: 63-year-old man, elective cardioversion for persistent AF. Please consent and sedate.',
+ rh:'af',hr:104,bp:[134,82],o2:97,label:'AF',
+ dx:'Persistent AF with coronary scar: cardioversion → antiarrhythmic → ablation',
+ end:'Cardioverted after a clean TEE, failed an antiarrhythmic, then stayed in sinus rhythm after pulsed-field ablation, still on apixaban for a score of 2.',
+ tabs:{story:'**Elective cardioversion.** Persistent AF for about **2 months**, with fatigue and breathlessness on hills despite metoprolol.\n**PMH:** coronary disease with an **inferior MI and stent in 2019**, hypertension, high cholesterol.\n**Meds:** apixaban 5 mg BID (started **4 weeks ago**), metoprolol succinate 100 mg, atorvastatin. No aspirin.\n**This morning:** he admits he **missed 3 doses** of apixaban last week while travelling.',
+  exam:'**HR** 104 irregularly irregular · **BP** 134/82 · **SpO₂** 97%\n**Weight** 88 kg. No murmur, lungs clear, no edema.',
+  labs:'**Cr** 1.0 (CrCl ≈ 94) · **K** 4.3 · **Mg** 2.1 · **TSH** 1.4 · **Hb** 14.2',
+  img:'**ECG:** AF at 104, QTc 430, inferior Q waves.\n**TTE (last month):** LVEF 50%, **inferior wall scar**, LA 4.6 cm, no mitral stenosis.'},
+ n:[
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score his stroke risk. Tap every item that applies.',truth:['h','v'],why:'**Score 2:** hypertension and vascular disease (prior MI). Men ≥2 → long-term OAC.',cite:'Harrison Fig 258-3'},
+ {k:'pick',st:5,s:'Safe to shock?',q:'AF for 2 months. Apixaban for 4 weeks, but **3 missed doses last week**. Shock him now?',after:{add:{img:'**TEE today:** no left atrial appendage thrombus.'}},cite:'Harrison Ch 258 p.1949; ACC/AHA 2023',o:[
+  {t:'Proceed: he has had 4 weeks of apixaban',v:'bad',w:'The rule is **3 weeks of uninterrupted** therapeutic OAC. Missed doses break it. (The team does a TEE.)'},
+  {t:'TEE or cardiac CT to exclude LAA thrombus, then cardiovert if it is clear',v:'best',w:'AF ≥48 h: 3 weeks of uninterrupted OAC **or** TEE/CT {1 B-R}. On a DOAC, confirm no missed doses; if there were any, image.'},
+  {t:'Restart the clock: 3 more weeks of uninterrupted apixaban, then cardiovert',v:'best',w:'Also correct {1 B-R}, just slower. (He chooses the TEE today.)'},
+  {t:'Give enoxaparin this morning and shock',v:'bad',w:'One dose of heparin does not dissolve a clot that may already be there. (The team does a TEE.)'}]},
+ {k:'pick',st:5,s:'The shock',q:'TEE clear, patient sedated. Settings for the first shock?',after:{rh:'sinus',hr:68,bp:[128,78],label:'Sinus'},cite:'ACC/AHA 2023',o:[
+  {t:'Synchronized, biphasic ≥200 J',v:'best',w:'**Synchronized** {1 C-LD}, with a first shock of **biphasic ≥200 J** {2a B-R}.'},
+  {t:'Synchronized, 50 J to start low',v:'ok',w:'Synchronized is right, but the guideline favors **≥200 J** for the first shock.'},
+  {t:'Unsynchronized 200 J',v:'bad',w:'An unsynchronized shock can land on the T wave and cause VF. AF shocks are always synchronized; the nurse switches sync on before the shock.'}]},
+ {k:'pick',st:5,s:'After the shock',q:'Sinus rhythm at 68. He asks to stop apixaban in a month, “now that the rhythm is fixed”.',cite:'Harrison Ch 258 p.1949; ACC/AHA 2023',o:[
+  {t:'No: at least 4 weeks after cardioversion, then lifelong because his score is 2',v:'best',w:'OAC for **≥4 weeks** after cardioversion {1 B-NR}, because of atrial **stunning**; then long-term OAC **by score, not by rhythm**.'},
+  {t:'Yes, stop after 4 weeks in sinus rhythm',v:'bad',w:'His score is 2, and the rhythm does not change the long-term stroke risk. Recurrence is common and often silent.'},
+  {t:'Switch to aspirin after 4 weeks',v:'bad',w:'Aspirin is not stroke prevention.'}]},
+ {k:'pick',st:6,s:'Keep him in sinus',q:'To keep sinus rhythm: coronary disease, **inferior scar**, LVEF 50%. Which antiarrhythmic?',cite:'ACC/AHA 2023; CAST; ATHENA',o:[
+  {t:'Flecainide 100 mg BID with metoprolol',v:'bad',w:'**No flecainide or propafenone after MI or with scar** {3: Harm}. CAST: more deaths on class IC drugs after MI.'},
+  {t:'Dronedarone (Multaq) 400 mg BID with meals',v:'best',w:'Coronary disease without HFrEF: **dronedarone, sotalol or dofetilide**. ATHENA: CV admission or death HR 0.76.'},
+  {t:'Sotalol (Betapace) 80 mg BID, started on a monitor',v:'best',w:'Fits coronary disease. Start monitored for ≥3 days, check the QTc, keep K ≥4. CrCl ≈94 → twice daily.'},
+  {t:'Propafenone pill-in-the-pocket',v:'bad',w:'Class IC again: harmful with coronary scar.'}]},
+ {k:'info',st:6,s:'Three months later',title:'Three months later',text:'AF is back despite the drug: HR 96, tired again.',fx:{rh:'af',hr:96,bp:[132,80],label:'AF'}},
+ {k:'pick',st:6,s:'AF is back',q:'He is 63, active, and wants his energy back. Next step?',cite:'Harrison Table 258-3; ACC/AHA 2023; ADVENT',o:[
+  {t:'Catheter ablation',v:'best',w:'After a failed or unwanted drug: **ablation {1 A}**. **Pulmonary vein isolation** is the lesion set; pulsed-field ablation is as effective as thermal ablation (ADVENT) and spares the esophagus.'},
+  {t:'Switch to long-term amiodarone',v:'ok',w:'The most effective drug (SAFE-T), but with **over 40% toxicity** long-term. Reasonable only if ablation is off the table.'},
+  {t:'Accept rate control',v:'ok',w:'Valid if he prefers it (AFFIRM), but he has symptoms and wants rhythm control {2a B-R}.'}]},
+ {k:'pick',st:6,s:'OAC after ablation',q:'Pulsed-field ablation goes well. Three months later he is AF-free and asks to stop apixaban.',fx:{rh:'sinus',hr:64,bp:[126,78],label:'Sinus'},cite:'ACC/AHA 2023; ALONE-AF; OCEAN',o:[
+  {t:'Continue: OAC follows his score of 2, not the rhythm',v:'best',w:'OAC for **at least 3 months** after ablation {1 B-NR}, then **by stroke risk, not rhythm** {1 B-NR}. ★ ALONE-AF and OCEAN tested stopping in lower-risk patients; it is not in the US guideline yet.'},
+  {t:'Stop it: he has been AF-free for 3 months',v:'bad',w:'The US guideline still ties OAC to the score. ★ ALONE-AF (2025) and OCEAN (2026) disagree about stopping, even at 1 year or more.'},
+  {t:'Swap to aspirin',v:'bad',w:'Aspirin is not stroke prevention.'}]},
+ {k:'pick',st:6,s:'Rounds question',q:'The fellow’s question on rounds, about another patient: day 16 after a **thermal** ablation, fever, then left-arm weakness and black stools. Diagnosis and first test?',cite:'Harrison Ch 258 pp.1953–1954',pearl:'Atrio-esophageal fistula: fever plus stroke or GI bleed 10 days to 3 weeks after ablation. CT, never endoscopy.',o:[
+  {t:'Atrio-esophageal fistula: CT chest with water-soluble oral and IV contrast; no endoscopy',v:'best',w:'A fistula appears **10 days to 3 weeks** after ablation: fever + stroke or GI bleed. **No endoscopy** (insufflated air embolizes). Emergency surgery.'},
+  {t:'Urgent upper endoscopy for the GI bleed',v:'bad',w:'Endoscopy can drive air into the left atrium: **air embolism**.'},
+  {t:'Blood cultures and oral antibiotics',v:'bad',w:'It misses a fistula, which is fatal without surgery.'}]}
+ ]},
+
+{id:'c8',bed:8,lv:'Resident',title:'AF, and now a stent',who:'68-year-old man',where:'Cardiac step-down',time:'11:30',
+ page:'Step-down: 68-year-old man with AF, stented yesterday for an NSTEMI. Cardiology asks for your antithrombotic plan.',
+ rh:'af',hr:84,bp:[122,74],o2:97,label:'AF',
+ dx:'Permanent AF with a new coronary stent and progressing CKD',
+ end:'Dual therapy with apixaban and clopidogrel, a clean 2-day hold for polypectomy, the right apixaban dose as his kidneys worsened, and apixaban alone at 1 year.',
+ tabs:{story:'**Yesterday:** NSTEMI; a drug-eluting stent was placed in the LAD. **Permanent AF** on apixaban 5 mg BID for years (held for the cath).\n**PMH:** hypertension, type 2 diabetes, CKD stage 3b.\n**Meds before admission:** apixaban, metoprolol, lisinopril, insulin.',
+  exam:'**HR** 84 irregularly irregular · **BP** 122/74 · **SpO₂** 97%\n**Weight** 82 kg. Right radial site clean. Lungs clear.',
+  labs:'**Cr** 1.9 (CrCl ≈ 43) · **Hb** 13.1 · **Troponin** peaked, now falling · **K** 4.6',
+  img:'**ECG:** AF at 84, lateral T-wave inversion.\n**TTE:** LVEF 50%, mild inferolateral hypokinesis.'},
+ n:[
+ {k:'pick',st:7,s:'After PCI',q:'Stent placed yesterday; AF with CHA₂DS₂-VASc 4 (hypertension, diabetes, MI, age 65–74). Antithrombotic plan?',cite:'ACC/AHA 2023; AUGUSTUS; PIONEER AF-PCI; ACTIVE W',o:[
+  {t:'Apixaban + clopidogrel; aspirin only for the first 1–4 weeks',v:'best',w:'**DOAC + clopidogrel**, stopping aspirin by 1–4 weeks {1 A}. AUGUSTUS: apixaban cut bleeding (HR 0.69); aspirin **raised** it (HR 1.89).'},
+  {t:'Warfarin + aspirin + clopidogrel for 12 months',v:'bad',w:'Warfarin triple therapy bleeds most. PIONEER AF-PCI: bleeding 16.8–18.0% vs **26.7%**.'},
+  {t:'Aspirin + ticagrelor; stop the anticoagulant',v:'bad',w:'Two antiplatelets are **not an anticoagulant** (ACTIVE W), and they leave his stroke risk uncovered.'},
+  {t:'Apixaban 2.5 mg BID + aspirin + clopidogrel, to offset the bleeding',v:'bad',w:'Off-label underdosing is **3: Harm**, and long triple therapy is what bleeds.'}]},
+ {k:'pick',st:7,s:'Polypectomy',q:'Month 4: colonoscopy to remove a large polyp (high bleeding risk). CrCl about 43. How do you handle apixaban?',cite:'ACC/AHA 2023 Table 18; PAUSE; BRIDGE',o:[
+  {t:'Skip 2 days, no bridging; restart 2–3 days afterwards',v:'best',w:'Xa inhibitors: skip **1 day** before a low-risk and **2 days** before a high-risk procedure; restart on day 2–3 after a high-risk one {2a B-NR; PAUSE}. **No bridging.**'},
+  {t:'Stop 5 days and bridge with enoxaparin',v:'bad',w:'Bridging adds bleeding without preventing clots. BRIDGE: major bleeding **1.3% vs 3.2%**.'},
+  {t:'Keep taking it through the procedure',v:'bad',w:'A large polypectomy is high bleeding risk: hold it for 2 days.'},
+  {t:'Stop 7 days, to be safe',v:'ok',w:'Longer than needed: PAUSE showed standard 1–2-day holds are enough.'}]},
+ {k:'pick',st:7,s:'CKD progresses',q:'Month 9: creatinine now 3.0, CrCl about 27. Age 68, weight 82 kg. Apixaban dose?',cite:'Harrison Table 258-2; US labels; ACC/AHA 2023',o:[
+  {t:'Keep 5 mg BID: he meets only 1 of the 3 criteria',v:'best',w:'Apixaban drops to 2.5 mg only with **2 of 3**: age ≥80, weight ≤60 kg, creatinine ≥1.5. He has one. CKD stage 4: labeled dose or warfarin {2a}.'},
+  {t:'Cut to 2.5 mg BID: CrCl is under 30',v:'bad',w:'CrCl alone is not an apixaban criterion. That would be **off-label underdosing** {3: Harm}.'},
+  {t:'Switch to dabigatran 150 mg BID',v:'bad',w:'Dabigatran is **80% cleared by the kidneys**: the worst choice as they fail (and 75 mg BID at CrCl 15–30).'},
+  {t:'Stop anticoagulation: his kidneys are too weak',v:'bad',w:'Even at CrCl under 15 or on dialysis, warfarin or apixaban remain options {2b B-NR}.'}]},
+ {k:'pick',st:7,s:'One year out',q:'Twelve months after the stent: no angina, no bleeding. Antithrombotics now?',cite:'ACC/AHA 2023; AFIRE',o:[
+  {t:'Apixaban alone',v:'best',w:'Stable CAD **more than 1 year** after PCI: **OAC alone** {1 B-R}. AFIRE: less major bleeding (1.62% vs 2.76% a year) and fewer deaths.'},
+  {t:'Apixaban + clopidogrel indefinitely',v:'bad',w:'More bleeding without benefit after a year (AFIRE).'},
+  {t:'Aspirin alone',v:'bad',w:'It leaves his AF stroke risk uncovered.'}]}
+ ]},
+
+{id:'c9',bed:9,lv:'Fellow',title:'The pacemaker sent an alert',who:'81-year-old woman',where:'Device clinic',time:'09:40',
+ page:'Device clinic: remote alert from an 81-year-old woman’s pacemaker: atrial high-rate episodes. She feels fine.',
+ rh:'sinus',hr:70,bp:[138,76],o2:97,label:'Sinus',
+ dx:'Device-detected AF (atrial high-rate episodes) in an 81-year-old with a pacemaker',
+ end:'Device AF confirmed on the electrograms, anticoagulated once an episode reached 31 hours, and kept on stable warfarin through frailty and a generator change.',
+ tabs:{story:'**Remote monitoring alert.** Dual-chamber pacemaker placed 3 years ago for sick sinus syndrome. Feels well; no palpitations, no TIA symptoms.\n**PMH:** hypertension, osteoporosis.\n**Meds:** amlodipine 5 mg, vitamin D.\n**Social:** lives alone, walks daily with a cane.',
+  exam:'**HR** 70 regular · **BP** 138/76 · **SpO₂** 97%\n**Weight** 54 kg. No murmur. Slow but steady gait.',
+  labs:'**Cr** 1.0 · **Hb** 12.6',
+  img:'**Device report:** atrial high-rate episodes (AHRE), **longest 9 hours**, burden 3% this month.\n**Stored electrograms:** not yet reviewed.'},
+ n:[
+ {k:'pick',st:4,s:'First move',q:'The device flags atrial high-rate episodes, the longest lasting 9 hours. First step?',after:{add:{img:'**Electrograms reviewed:** true AF; longest episode **9 hours**.'}},cite:'ACC/AHA 2023',o:[
+  {t:'Review the stored electrograms to confirm it is really AF',v:'best',w:'**Confirm on the stored electrograms first** {1 B-NR}: noise and far-field signals can mimic AF.'},
+  {t:'Start apixaban today',v:'ok',w:'Maybe later, but confirm the diagnosis first.'},
+  {t:'Ignore it: device AF doesn’t count',v:'bad',w:'Device-detected AF carries real stroke risk, depending on how long it lasts and the score.'}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score her stroke risk. Tap every item that applies.',truth:['a2','h','f'],why:'**Score 4:** age ≥75 (2 points), hypertension, female.',cite:'Harrison Fig 258-3'},
+ {k:'pick',st:4,s:'9-hour episodes',q:'Confirmed AF, longest **9 hours**, score 4. Anticoagulate?',cite:'ACC/AHA 2023 (written before ARTESiA); ★ ARTESiA 2024; NOAH-AFNET 6',o:[
+  {t:'OAC may be reasonable: make it a shared decision',v:'best',w:'Device AF of **5 min to 24 h** with a score ≥3 → OAC **may be reasonable** {2b B-NR}. ★ ARTESiA: apixaban vs aspirin, stroke 0.78% vs 1.24% a year, major bleeding 1.71% vs 0.94% a year.'},
+  {t:'OAC is mandatory: AF is AF',v:'ok',w:'OAC is defensible, but short device AF rests on weaker evidence than clinical AF: a 2b and a shared decision. NOAH-AFNET 6: edoxaban gave no significant benefit and more bleeding.'},
+  {t:'Aspirin instead',v:'bad',w:'Aspirin was ARTESiA’s comparator, and apixaban prevented more strokes. Aspirin is not stroke prevention.'},
+  {t:'Never anticoagulate episodes under 24 h',v:'ok',w:'A reasonable choice for some, but with a score of 4, OAC “may be reasonable”: offer it as a choice.'}]},
+ {k:'info',st:4,s:'Six months later',title:'Six months later',text:'A new remote alert: an AF episode lasting **31 hours**, confirmed on the electrograms.',add:{img:'**New alert:** AF episode lasting **31 hours** (electrograms confirm).'}},
+ {k:'pick',st:4,s:'31 hours',q:'Confirmed AF for 31 hours, score 4. Now?',cite:'ACC/AHA 2023',o:[
+  {t:'Anticoagulate: ≥24 h with a score ≥2',v:'best',w:'Device AF **≥24 h** with a score ≥2 → OAC is reasonable {2a B-NR}, close to clinical AF.'},
+  {t:'Keep watching',v:'bad',w:'Past 24 h, the case for OAC is much stronger {2a B-NR}.'},
+  {t:'Aspirin',v:'bad',w:'Not stroke prevention.'}]},
+ {k:'info',st:7,s:'A year on',title:'A year on',text:'Her cardiologist started **warfarin** (cost was the barrier at the time). Her INR has been steady for a year, but she is now frail: walking more slowly, weight down to 52 kg.'},
+ {k:'pick',st:7,s:'Switch to a DOAC?',q:'The pharmacist suggests switching her stable warfarin to a DOAC. She is 82 and frail.',cite:'★ FRAIL-AF 2024; ACC/AHA 2023',o:[
+  {t:'Stay on warfarin while it is stable',v:'best',w:'★ **FRAIL-AF** (2024): frail patients aged ≥75 who were stable on warfarin **bled more after switching** to a DOAC (HR 1.69).'},
+  {t:'Switch to apixaban 5 mg BID: DOACs are always better',v:'bad',w:'Not in this group (FRAIL-AF). And at 82 years and 52 kg she would need **2.5 mg** if she ever did switch.'},
+  {t:'Stop anticoagulation: she is frail',v:'bad',w:'Age and frailty are reasons **for** OAC, not against it.'}]},
+ {k:'pick',st:7,s:'Generator change',q:'Her pacemaker battery is due for replacement next week. She is on warfarin, INR 2.4. Plan?',cite:'ACC/AHA 2023; BRUISE CONTROL',o:[
+  {t:'Continue warfarin through the procedure',v:'best',w:'**Keep warfarin going** for pacemaker or ICD surgery {1 A}. BRUISE CONTROL: pocket hematoma **3.5% vs 16%** with heparin bridging.'},
+  {t:'Stop warfarin and bridge with enoxaparin',v:'bad',w:'Bridging causes pocket hematomas (16% in BRUISE CONTROL).'},
+  {t:'Stop warfarin for 5 days, no bridging',v:'ok',w:'Acceptable for many procedures, but device surgery is where uninterrupted warfarin has the trial behind it.'}]}
+ ]},
+
+{id:'c10',bed:10,lv:'Fellow',title:'Third bleed this year',who:'79-year-old man',where:'ED → GI → EP',time:'16:50',
+ page:'ED bed 10: 79-year-old man on apixaban with melena, BP 86/50, HR 118. Third bleed this year.',
+ rh:'af',hr:118,bp:[86,50],o2:96,label:'AF',
+ dx:'Permanent AF, CHA₂DS₂-VASc 6, with recurrent unfixable GI bleeding: a left atrial appendage occlusion candidate',
+ end:'Bleed reversed with 4F-PCC, Watchman implanted after a documented shared decision, OAC kept until the leak was under 5 mm, then stepped down toward lifelong aspirin.',
+ tabs:{story:'**Black stools since this morning**, dizzy on standing. **Permanent AF** on apixaban 5 mg BID; **last dose 6 hours ago**.\n**This is his third GI bleed this year**, from small-bowel angiodysplasia, despite three endoscopic treatments; 6 units transfused this year.\n**PMH:** hypertension, type 2 diabetes, **TIA 2 years ago**.\n**Meds:** apixaban, metoprolol, metformin, lisinopril.',
+  exam:'Pale and clammy.\n**HR** 118 irregularly irregular · **BP** 86/50 · **SpO₂** 96%\n**Weight** 76 kg. Melena on rectal exam.',
+  labs:'**Hb** 6.4 (9.8 last month) · **Cr** 1.2 · **Platelets** 210',
+  img:'**ECG:** AF at 118.\n**TTE:** LVEF 55%, LA 5.0 cm.'},
+ n:[
+ {k:'pick',st:7,s:'Reversal',q:'Hypotensive, Hb 6.4, apixaban 6 hours ago. Beyond stopping apixaban, transfusing and calling GI, which reversal agent?',after:{hr:102,bp:[104,62]},cite:'ACC/AHA 2023 Table 18; ★ FDA 2025; ANNEXA-I',o:[
+  {t:'4-factor PCC (Kcentra), 2,000 units or 50 units/kg',v:'best',w:'Xa-inhibitor bleeding → **4F-PCC 2,000 units or 50 units/kg** (ACC 2020 pathway), with transfusion and local control.'},
+  {t:'Andexanet alfa',v:'bad',w:'★ **Off the US market since December 2025**: the FDA found its risks outweigh its benefits (ANNEXA-I: thrombosis 10.3% vs 5.6%). The team gives 4F-PCC.'},
+  {t:'Idarucizumab (Praxbind) 5 g',v:'bad',w:'Idarucizumab reverses **dabigatran** only. The team gives 4F-PCC.'},
+  {t:'Vitamin K 10 mg IV',v:'bad',w:'Vitamin K reverses **warfarin**, not Xa inhibitors. The team gives 4F-PCC.'}]},
+ {k:'score',st:4,s:'CHA₂DS₂-VASc',q:'Score his stroke risk. Tap every item that applies.',truth:['h','d','a2','s2'],why:'**Score 6:** hypertension, diabetes, age ≥75 (2 points) and prior TIA (2 points). A very high stroke risk.',cite:'Harrison Fig 258-3'},
+ {k:'pick',st:8,s:'Long-term plan',q:'Score 6. The bleeding source can’t be fixed after three attempts. Long-term stroke prevention?',cite:'ACC/AHA 2023; SCAI/HRS 2025',o:[
+  {t:'Refer for percutaneous LAA occlusion (Watchman)',v:'best',w:'Score ≥2 and a **nonreversible** contraindication to long-term OAC → **percutaneous LAAO {2a B-NR}**.'},
+  {t:'Restart apixaban 5 mg BID and hope',v:'ok',w:'OAC stays first line for most patients, but a third transfusion-requiring bleed from an unfixable source is the textbook LAAO indication.'},
+  {t:'Apixaban 2.5 mg BID',v:'bad',w:'He meets none of the dose-reduction criteria: **off-label underdosing is 3: Harm**.'},
+  {t:'Aspirin only',v:'bad',w:'Aspirin instead of OAC is 3: Harm, and it still bleeds.'}]},
+ {k:'multi',st:8,s:'Medicare rules',q:'Medicare (CMS NCD 20.34) pays for LAAO only if… Pick all that apply.',cite:'CMS NCD 20.34; FDA label (July 2025)',o:[
+  {t:'CHADS₂ ≥2 or CHA₂DS₂-VASc ≥3',ok:true,w:'His CHA₂DS₂-VASc is 6.'},
+  {t:'A formal shared decision with an independent, non-interventional physician, using an evidence-based decision tool, documented in the chart',ok:true,w:'No note, no payment.'},
+  {t:'Suitable for short-term warfarin but unable to take long-term OAC',ok:true,w:'LAAO is second line to OAC.'},
+  {t:'Entered in a national registry',ok:true,w:'With at least 4 years of follow-up.'},
+  {t:'Age 80 or older',ok:false,w:'There is no age rule.'},
+  {t:'A failed catheter ablation',ok:false,w:'Not required. (Since July 2025 the FDA label also covers patients having an ablation.)'}]},
+ {k:'pick',st:8,s:'After the implant',q:'The device needs weeks to months of antithrombotics while tissue grows over it. What is the plan?',cite:'FDA label; SCAI/HRS 2025',o:[
+  {t:'A label schedule he can tolerate, such as a DOAC for 45 days → DAPT to 6 months → lifelong aspirin',v:'best',w:'Label options: OAC + aspirin, **DOAC alone** (★ 2025) or **DAPT from day 0**, each ending in **lifelong aspirin**. Ask first: can he take 45 days of OAC or 6 months of DAPT?'},
+  {t:'No antithrombotics: the device replaces them',v:'bad',w:'LAAO is **not bleeding-free**: every schedule needs weeks of OAC or DAPT, then lifelong aspirin.'},
+  {t:'Full-dose apixaban for life on top of the device',v:'bad',w:'That defeats the purpose: step down after a clean 45-day study.'}]},
+ {k:'pick',st:8,s:'Release check',q:'In the lab, the device must pass **PASS** before it is released. What does PASS stand for?',cite:'SCAI/HRS 2023; FDA instructions for use',o:[
+  {t:'Position, Anchor (tug test), Size (compression), Seal',v:'best',w:'All four must pass before release.'},
+  {t:'Pressure, Angle, Septum, Sheath',v:'bad',w:'Not the mnemonic.'},
+  {t:'Placement, Appendage, Shape, Shunt',v:'bad',w:'Not the mnemonic.'}]},
+ {k:'pick',st:8,s:'45-day TEE',q:'45-day TEE: device well seated, no thrombus, **peri-device leak 6 mm**. Step down to DAPT as planned?',add:{img:'**45-day TEE:** device well seated, no device thrombus, **peri-device leak 6 mm**.'},cite:'FDA label; SCAI/HRS 2023, 2025',o:[
+  {t:'No: a leak over 5 mm is significant. Keep OAC and re-image',v:'best',w:'**Step down only after a clean study**: no device thrombus and a leak **≤5 mm**. Otherwise keep or restart OAC and re-image in 45–90 days.'},
+  {t:'Yes, step down: there is no thrombus',v:'bad',w:'The leak matters as much as thrombus: **over 5 mm is significant**.'},
+  {t:'Stop all antithrombotics',v:'bad',w:'Never before a clean study, and aspirin is lifelong after every schedule.'}]},
+ {k:'multi',st:8,s:'Living with the device',q:'Over the next year, which of these are true? Pick all that apply.',cite:'Watchman and Amulet instructions for use; FDA label; ACC/AHA 2023',o:[
+  {t:'Antibiotic prophylaxis before dental work for 6 months',ok:true,w:'Per the Watchman and Amulet instructions for use.'},
+  {t:'MRI is allowed: Watchman FLX is MR-conditional at 1.5 T and 3 T',ok:true,w:'Per the label.'},
+  {t:'Avoid elective cardioversion in the first 30 days',ok:true,w:'The device can embolize early; check its position afterwards.'},
+  {t:'Rate control can stop: the device treats the AF',ok:false,w:'**The AF stays.** The device does nothing for symptoms.'},
+  {t:'Aspirin can stop at 1 year',ok:false,w:'Aspirin is **lifelong** after every schedule.'}]},
+ {k:'pick',st:8,s:'Rounds pearl',q:'The fellow asks: “Why did Watchman lower deaths compared with warfarin?”',cite:'PROTECT AF + PREVAIL 5-year pooled, JACC 2017; ★ CHAMPION-AF 2026',pearl:'★ CHAMPION-AF (2026): in patients who could take OAC, the device halved bleeding but ischemic strokes ran 3.2% vs 2.0%. First-line LAAO is still investigational.',o:[
+  {t:'Far fewer hemorrhagic strokes (HR 0.20), although ischemic strokes trended higher (HR 1.71)',v:'best',w:'PROTECT AF + PREVAIL at 5 years: death **HR 0.73**, disabling stroke HR 0.45.'},
+  {t:'It prevented more ischemic strokes than warfarin',v:'bad',w:'The opposite: ischemic strokes trended **higher** (HR 1.71, p = 0.08).'},
+  {t:'It cured the AF',v:'bad',w:'The AF stays; only the appendage is sealed.'}]}
+ ]}
+];
+
+const DRUGS=[
+ ['Metoprolol','Lopressor (tartrate), Toprol-XL (succinate)','β-blocker','Slows the AV node. No IV doses in decompensated HF.'],
+ ['Esmolol','Brevibloc','IV β-blocker','Wears off in minutes: good when BP is labile.'],
+ ['Diltiazem','Cardizem','Calcium-channel blocker (non-DHP)','Slows the AV node. Not if LVEF <40%.'],
+ ['Digoxin','Lanoxin','Cardiac glycoside','Slows the AV node without weakening the heart; slow onset. Level <1.2.'],
+ ['Amiodarone','Pacerone; Nexterone (IV)','Class III antiarrhythmic','Rate or rhythm, any heart. Toxic long-term.'],
+ ['Dronedarone','Multaq','Class III antiarrhythmic','Not in permanent AF or NYHA III–IV.'],
+ ['Sotalol','Betapace','Class III + β-blocker','Start on a monitor; QT; dose by CrCl.'],
+ ['Dofetilide','Tikosyn','Class III antiarrhythmic','Start in hospital ≥3 days; dose by CrCl.'],
+ ['Flecainide','generic','Class IC antiarrhythmic','Normal hearts only, with an AV-nodal blocker.'],
+ ['Propafenone','Rythmol','Class IC antiarrhythmic','Same rules as flecainide.'],
+ ['Ibutilide','Corvert','IV class III','Chemical cardioversion; torsades risk.'],
+ ['Procainamide','generic','IV class IA','For pre-excited AF.'],
+ ['Apixaban','Eliquis','DOAC: factor Xa inhibitor','5 mg BID; 2.5 mg if 2 of 3 criteria.'],
+ ['Rivaroxaban','Xarelto','DOAC: factor Xa inhibitor','Once daily with the evening meal.'],
+ ['Edoxaban','Savaysa','DOAC: factor Xa inhibitor','Not if CrCl >95.'],
+ ['Dabigatran','Pradaxa','DOAC: thrombin inhibitor','80% renal. Idarucizumab reverses it.'],
+ ['Warfarin','Coumadin, Jantoven','Vitamin K antagonist','INR 2–3. The only choice for mechanical valves and MS.'],
+ ['4F-PCC','Kcentra','Clotting factor concentrate','Reverses Xa inhibitors and warfarin.'],
+ ['Idarucizumab','Praxbind','Antibody fragment','Reverses dabigatran only.']];
+
+/* ---------- storage ---------- */
+const KEY='afshift.v1';
+const caseById=id=>CASES.find(c=>c.id===id);
+const VS=['best','ok','bad'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,+x||0));
+/* one saved answer per question (latest wins): {at, items:[{ni,p,v,pts,fix}]} */
+function cleanAns(cid,l){
+ const c=caseById(cid);if(!c||!l||typeof l!=='object'||!Array.isArray(l.items))return null;
+ const items=[];
+ for(const it of l.items){
+  if(!it||!Number.isInteger(it.ni)||!VS.includes(it.v))continue;const n=c.n[it.ni];if(!n)continue;let p=it.p;
+  if(n.k==='pick'){if(!Number.isInteger(p)||!n.o[p])continue;}
+  else if(n.k==='multi'){if(!Array.isArray(p))continue;p=p.filter(j=>Number.isInteger(j)&&n.o[j]);}
+  else if(n.k==='score'){if(!Array.isArray(p))continue;p=p.filter(k=>CHA.some(r=>r[0]===k));}
+  else continue;
+  items.push({ni:it.ni,p,v:it.v,pts:clamp(it.pts,0,100),fix:!!it.fix});}
+ return {at:clamp(l.at,0,9e15),items};}
+function cleanBest(b){return b&&typeof b==='object'?{pct:clamp(b.pct,0,100),stars:clamp(b.stars|0,0,3)}:null;}
+let store={best:{},dash:0,ans:{}};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object'){
+ if(j.best&&typeof j.best==='object')for(const k in j.best){const b=cleanBest(j.best[k]);if(b&&caseById(k))store.best[k]=b;}
+ store.dash=clamp(j.dash,0,1e6);
+ if(j.ans&&typeof j.ans==='object')for(const k in j.ans){const a=cleanAns(k,j.ans[k]);if(a)store.ans[k]=a;}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+
+/* ---------- account sync: private per-person docs, so answers follow the player across devices ---------- */
+const SY={db:null,base:'',ready:false,off:false,state:'',dirty:new Set(),busy:{},again:{},retry:{}};
+function sync(id){
+ if(!SY.db||SY.off)return;if(!SY.ready){SY.dirty.add(id);return;}
+ if(SY.busy[id]){SY.again[id]=1;return;}
+ const body=id==='meta'?{dash:store.dash}:{best:store.best[id]||null,last:store.ans[id]||null};
+ let ref;try{ref=SY.db.doc(SY.base+'/'+id);}catch(e){return;}
+ SY.busy[id]=1;
+ ref.set(body).then(()=>{SY.retry[id]=0;}).catch(e=>{const c=e&&e.code;
+  if(c==='invalid_argument'||c==='revoked'||c==='not_granted'){SY.off=true;SY.state='local';note();}
+  else if(c==='unavailable'&&!SY.retry[id]){SY.retry[id]=1;setTimeout(()=>sync(id),800+Math.random()*1500);}
+ }).finally(()=>{SY.busy[id]=0;if(SY.again[id]){SY.again[id]=0;sync(id);}});}
+function mergeDoc(id,d){
+ if(!d||typeof d!=='object')return false;let ch=false;
+ if(id==='meta'){const x=clamp(d.dash,0,1e6);if(x>store.dash){store.dash=x;ch=true;}return ch;}
+ if(!caseById(id))return false;
+ const b=cleanBest(d.best);if(b&&(!store.best[id]||b.pct>store.best[id].pct)){store.best[id]=b;ch=true;}
+ const l=cleanAns(id,d.last);if(l&&l.items.length&&(!store.ans[id]||l.at>store.ans[id].at)){store.ans[id]=l;ch=true;}
+ return ch;}
+function ahead(id,d){
+ if(id==='meta')return store.dash>clamp(d&&d.dash,0,1e6);
+ const b=cleanBest(d&&d.best),l=d&&d.last,lb=store.best[id],la=store.ans[id];
+ return !!(lb&&(!b||lb.pct>b.pct))||!!(la&&la.items.length&&(!l||la.at>clamp(l.at,0,9e15)));}
+const NOTE={local:'Saved on this device. Progress stays in this browser.',loading:'Loading your saved answers…',slow:'Can’t reach your saved answers yet; showing this device’s.',synced:'Saved privately to your Claude account, so your answers follow you from desktop to iPhone.'};
+function note(){const t=NOTE[SY.state]||'';for(const el of document.querySelectorAll('.syncn'))el.textContent=t;}
+(async()=>{try{
+ if(!window.claude||typeof window.claude.use!=='function'){SY.state='local';note();return;}
+ const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+ const uid=user?await user.id():null;
+ const cw=user&&typeof user.can==='function'?await user.can('data.write'):null;
+ if(!db||!uid||cw===false){SY.state='local';note();return;}
+ SY.db=db;SY.base='data/users/'+uid;SY.state='loading';note();
+ const tm=setTimeout(()=>{if(!SY.ready){SY.state='slow';note();}},10000);
+ db.collection(SY.base).onSnapshot(snap=>{
+  const got={};let ch=false;
+  for(const d of snap.docs){if(!d.exists)continue;const v=d.data();got[d.id]=v;if(mergeDoc(d.id,v))ch=true;}
+  if(ch){save();refresh();}
+  if(!snap.metadata.fromCache&&!SY.ready){clearTimeout(tm);SY.ready=true;SY.state='synced';note();
+   setTimeout(()=>{for(const k of CASES.map(c=>c.id).concat('meta'))if(SY.dirty.has(k)||ahead(k,got[k]))sync(k);SY.dirty.clear();},0);}
+ },()=>{clearTimeout(tm);SY.off=true;SY.state='local';note();});
+}catch(e){SY.state='local';note();}})();
+
+/* ---------- audio ---------- */
+let AC=null,snd=false;
+function beep(){if(!snd||!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=940;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.05,t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.09);}catch(e){}}
+
+/* ---------- ECG monitor ---------- */
+const gs=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
+function mkMon(cv,opt){
+ const ctx=cv.getContext('2d');
+ let W=0,H=0,dpr=1,ys=[],x=0,t=0,acc=0,beats=[],nb=0.3,rh='af',hr=100,col='#222',colAt=0;
+ function rr(){const m=60/Math.max(30,hr||60);
+  if(rh==='af')return m*(0.55+Math.random()*0.9);
+  if(rh==='wpw')return Math.max(0.19,m*(0.6+Math.random()*0.8));
+  return m*(0.98+Math.random()*0.04);}
+ function base(tt){
+  if(rh==='af')return 0.05*Math.sin(6.283*6.2*tt)+0.035*Math.sin(6.283*7.9*tt+0.7)+0.025*Math.sin(6.283*5.3*tt+2)+(Math.random()-0.5)*0.015;
+  if(rh==='wpw')return 0.04*Math.sin(6.283*6.6*tt)+0.03*Math.sin(6.283*8.3*tt+1)+(Math.random()-0.5)*0.015;
+  if(rh==='vf')return (0.42*Math.sin(6.283*4.6*tt)+0.22*Math.sin(6.283*7.1*tt+1.3)+0.12*Math.sin(6.283*2.9*tt+0.4))*(0.65+0.35*Math.sin(6.283*0.35*tt));
+  return (Math.random()-0.5)*0.012;}
+ function qrs(d,b){
+  if(b.k==='w'){const w=b.w;return b.a*(0.5*gs(d,0.035,w*0.9)+0.65*gs(d,0.07+w*0.4,w*0.55))-0.35*b.a*gs(d,0.13+w,w*0.7)-0.18*b.a*gs(d,0.36,0.06);}
+  let v=-0.08*gs(d,0,0.008)+gs(d,0.022,0.009)-0.22*gs(d,0.046,0.01)+0.24*gs(d,0.3,0.045);
+  if(b.k==='s')v+=0.12*gs(d,-0.15,0.022);
+  return v;}
+ function sample(tt){
+  if(rh!=='vf'){while(nb<=tt+0.25){const k=rh==='wpw'?'w':rh==='sinus'?'s':'n';beats.push({t:nb,k,a:k==='w'?(Math.random()<0.25?-1:1)*(0.7+Math.random()*0.6):0.9+Math.random()*0.15,w:0.04+Math.random()*0.035,bp:false});nb+=rr();}}
+  let v=base(tt);
+  for(const b of beats){const d=tt-b.t;if(d>-0.25&&d<0.6){v+=qrs(d,b);if(!b.bp&&d>=0.02){b.bp=true;if(opt.sound)beep();}}}
+  return v;}
+ function yv(v){return H*0.58-v*H*0.36;}
+ function draw(){
+  const now=performance.now();if(now-colAt>1000){col=getComputedStyle(cv).color;colAt=now;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();let pen=false;
+  for(let i=0;i<W;i++){const gap=RM?false:((i-x+W)%W)<12;const v=ys[i];if(gap||v==null){pen=false;continue;}
+   const y=yv(v);if(!pen){ctx.moveTo(i,y);pen=true;}else ctx.lineTo(i,y);}
+  ctx.stroke();}
+ function fill(){const sp=W/4;for(let i=0;i<W;i++){t+=1/sp;ys[i]=sample(t);}beats=beats.filter(b=>t-b.t<0.7);x=0;draw();}
+ function size(){const r=cv.getBoundingClientRect();if(r.width<2)return;dpr=Math.min(2,window.devicePixelRatio||1);W=Math.round(r.width);H=Math.round(r.height);cv.width=W*dpr;cv.height=H*dpr;ys=new Array(W).fill(null);x=0;colAt=0;if(RM)fill();else draw();}
+ function step(dt){if(!W)return;const sp=W/4;acc+=dt*sp;let n=Math.floor(acc);acc-=n;if(n>W)n=W;
+  for(let i=0;i<n;i++){t+=1/sp;ys[x]=sample(t);x=(x+1)%W;}
+  beats=beats.filter(b=>t-b.t<0.7);draw();}
+ function set(r,h){const ch=r!==rh;rh=r;hr=h;if(ch){beats=[];nb=t+0.15;}if(RM&&W)fill();}
+ function rate(h){hr=h;}
+ const ro=new ResizeObserver(size);ro.observe(cv);
+ return {step,set,rate,size,get rh(){return rh;}};
+}
+const hm=mkMon($('#cvH'),{sound:false});hm.set('af',112);
+const pm=mkMon($('#cvP'),{sound:true});
+
+/* ---------- state ---------- */
+let S={view:'home'};
+let paused=false;
+const cur=()=>CASES.find(c=>c.id===S.cid);
+const node=()=>cur().n[S.ni];
+
+function show(v){S.view=v;for(const id of ['home','play','debrief','dash','review'])$('#'+id).hidden=id!==v;window.scrollTo(0,0);if(v==='play')pm.size();if(v==='home'){hm.size();board();}if(v!=='dash')stopTimer();}
+
+/* ---------- home ---------- */
+const starsHTML=n=>'<span class="stars" aria-label="'+n+' of 3 stars">'+'<i>★</i>'.repeat(n)+'★'.repeat(3-n)+'</span>';
+function board(){revSummary();
+ $('#beds').innerHTML=CASES.map(c=>{const b=store.best[c.id];return '<button class="bed" type="button" data-id="'+c.id+'"><span class="row"><span class="bn">Bed '+c.bed+'</span><span class="lv" style="--c:'+LVC[c.lv]+'">'+c.lv+'</span></span><b>'+esc(c.title)+'</b><span class="who">'+esc(c.who)+' · '+esc(c.where)+'</span>'+starsHTML(b?b.stars:0)+'</button>';}).join('');
+}
+const algoHTML=()=>STEPS.slice(1).map(s=>'<li style="--c:'+s.c+'"><span class="n">'+s.b+'</span><div><h3>'+s.t+'</h3><p>'+fmt(s.p)+'</p></div></li>').join('');
+$('#algoHome').innerHTML=algoHTML();
+
+/* ---------- play ---------- */
+function startCase(id){
+ const c=CASES.find(x=>x.id===id);if(!c)return;
+ S={view:'play',cid:id,ni:0,score:0,max:0,log:[],harm:0,tabs:Object.assign({},c.tabs),fresh:{},tab:'story',
+  tgt:{hr:c.hr,s:c.bp[0],d:c.bp[1],o2:c.o2},vit:{hr:c.hr,s:c.bp[0],d:c.bp[1],o2:c.o2},rh:c.rh,label:c.label,ord:null,sel:[],go:null,answered:false};
+ show('play');pm.set(S.rh,S.vit.hr);enter(0);pager(c);
+}
+function pager(c){
+ const el=$('#pager');
+ el.innerHTML='<div class="pg" role="dialog" aria-modal="true" aria-label="Page"><div class="hd"><span>Page · Bed '+c.bed+'</span><span>'+esc(c.lv)+' level</span></div><div class="tm">'+esc(c.time)+'</div><p>'+esc(c.page)+'</p><button class="btn" type="button" id="bGo">Go to the bedside</button></div>';
+ el.hidden=false;const b=$('#bGo');b.focus();b.onclick=()=>{el.hidden=true;const f=$('#pQ .opt,#pQ .chip,#pQ .btn');if(f)f.focus({preventScroll:true});};
+}
+function applyFx(fx){
+ if(!fx)return;const T=S.tgt;
+ if(fx.hr!=null)T.hr=fx.hr;if(fx.bp){T.s=fx.bp[0];T.d=fx.bp[1];}if(fx.o2!=null)T.o2=fx.o2;
+ if(fx.rh){S.rh=fx.rh;if(fx.rh==='vf'){S.vit.hr=0;S.vit.s=0;S.vit.d=0;S.vit.o2=0;}pm.set(S.rh,Math.max(S.vit.hr,T.hr));}
+ if(fx.label)S.label=fx.label;
+ if(fx.add)for(const k in fx.add){S.tabs[k]=(S.tabs[k]?S.tabs[k]+'\n':'')+fx.add[k];S.fresh[k]=1;}
+ if(fx.rep)for(const k in fx.rep){S.tabs[k]=fx.rep[k];S.fresh[k]=1;}
+ if(RM)pm.set(S.rh,T.hr);
+}
+function enter(i){
+ S.ni=i;S.sel=[];S.answered=false;const n=node();
+ applyFx(n.fx);if(n.add)applyFx({add:n.add});
+ S.ord=(n.k==='pick'||n.k==='multi')?shuf(n.o.map((_,j)=>j)):null;
+ renderPlay();
+ const q=$('#pQ');q.style.scrollMarginTop=($('#play .top').offsetHeight+8)+'px';if(i>0)q.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+}
+function renderTrack(){
+ const n=S.ni!=null&&cur()?node():null,done=new Set(S.log.map(l=>l.st));
+ $('#pTrack').innerHTML=STEPS.slice(1).map((s,i)=>{const k=i+1;const cls=n&&n.st===k?'on':done.has(k)?'done':'';return '<span class="'+cls+'" style="--c:'+s.c+'" title="'+s.t+'" aria-label="Step '+s.b+' '+s.t+(cls==='on'?', current':'')+'">'+s.b+'</span>';}).join('');
+}
+const TABN={story:'Story',exam:'Exam',labs:'Labs',img:'ECG & imaging'};
+function renderTabs(){
+ $('#pTabs').innerHTML=Object.keys(TABN).map(k=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'" class="'+(S.fresh[k]&&S.tab!==k?'new':'')+'">'+TABN[k]+'</button>').join('');
+ $('#pTab').innerHTML=paras(S.tabs[S.tab]||'');
+}
+function renderPlay(){
+ const c=cur();if(!c)return;
+ $('#pBed').textContent='Bed '+c.bed+' · '+c.who;$('#pTitle').textContent=c.title;$('#pScore').textContent=S.score;$('#ansN').textContent=S.log.length;
+ renderTrack();renderTabs();renderQ();
+}
+function stepTag(st){const s=STEPS[st];return '<div class="stp" style="--c:'+s.c+'"><i>'+s.b+'</i>Step '+s.b+' · '+s.t+'</div>';}
+function renderQ(){
+ const n=node(),q=$('#pQ');
+ if(n.k==='info'){q.innerHTML='<div class="info">'+stepTag(n.st)+'<h2>'+fmt(n.title)+'</h2><p class="why">'+fmt(n.text)+'</p><button class="btn" type="button" data-act="cont">Continue</button></div>';return;}
+ let h=stepTag(n.st)+'<h2>'+fmt(n.q)+'</h2>';
+ if(n.k==='pick'){h+=S.ord.map((j,i)=>'<button class="opt" type="button" data-act="pick" data-i="'+j+'"><span class="k">'+LETTERS[i]+'</span><span>'+fmt(n.o[j].t)+'</span></button>').join('');}
+ if(n.k==='multi'){h+=S.ord.map((j,i)=>'<button class="opt" type="button" data-act="tog" data-i="'+j+'" aria-pressed="'+S.sel.includes(j)+'"><span class="k">'+(S.sel.includes(j)?'✓':LETTERS[i])+'</span><span>'+fmt(n.o[j].t)+'</span></button>').join('')+'<button class="btn" type="button" data-act="multi"'+(S.sel.length?'':' disabled')+'>Submit '+S.sel.length+' picked</button>';}
+ if(n.k==='score'){const tot=CHA.filter(r=>S.sel.includes(r[0])).reduce((a,r)=>a+r[3],0);
+  h+='<div class="cha">'+CHA.map(r=>'<button class="chip" type="button" data-act="cha" data-k="'+r[0]+'" aria-pressed="'+S.sel.includes(r[0])+'"><b>'+r[1]+'</b><span>'+esc(r[2])+'</span><em>+'+r[3]+'</em></button>').join('')+'</div><div class="sumrow"><span class="total">Your score: '+tot+'</span><button class="btn" type="button" data-act="score">Lock it in</button></div>';}
+ q.innerHTML=h;
+}
+$('#pQ').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||S.answered&&b.dataset.act!=='cont')return;const a=b.dataset.act,n=node();
+ if(a==='cont'){S.go=n.next||null;advance();return;}
+ if(a==='pick')return pick(+b.dataset.i);
+ if(a==='tog'){const j=+b.dataset.i,k=S.sel.indexOf(j);if(k<0)S.sel.push(j);else S.sel.splice(k,1);renderQ();const nb=$('#pQ [data-i="'+j+'"]');if(nb)nb.focus();return;}
+ if(a==='cha'){const k=b.dataset.k,i=S.sel.indexOf(k);if(i<0)S.sel.push(k);else S.sel.splice(i,1);renderQ();const nb=$('#pQ [data-k="'+k+'"]');if(nb)nb.focus();return;}
+ if(a==='multi')return multi();
+ if(a==='score')return score();
+});
+$('#pTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;delete S.fresh[S.tab];renderTabs();});
+
+function logIt(n,pick,v,pts,raw){S.score+=pts;S.max+=100;const e={st:n.st,s:n.s,pick,v,pts,ni:S.ni,p:raw};S.log.push(e);$('#pScore').textContent=S.score;$('#ansN').textContent=S.log.length;renderTrack();record(e);}
+/* keep the latest answer to each question of the bed, saved as you go */
+function record(e){
+ const c=cur();if(!c||e.ni==null)return;
+ const prev=store.ans[c.id],m=new Map((prev?prev.items:[]).map(it=>[it.ni,it]));
+ m.set(e.ni,{ni:e.ni,p:e.p,v:e.v,pts:e.pts,fix:false});
+ store.ans[c.id]={at:Date.now(),items:[...m.values()].sort((a,b)=>a.ni-b.ni)};save();sync(c.id);}
+function multiGrade(n,sel){const right=n.o.filter(o=>o.ok).length;let hit=0,wrong=0;n.o.forEach((o,j)=>{const s=sel.includes(j);if(s&&o.ok)hit++;if(s&&!o.ok)wrong++;});const pts=Math.max(0,Math.round(100*(hit-wrong)/right));return{right,hit,wrong,pts,v:pts>=90?'best':pts>=50?'ok':'bad'};}
+function multiRows(n,sel,ord){return (ord||n.o.map((_,j)=>j)).map(j=>{const o=n.o[j],s=sel.includes(j);let cls,lab,mk;
+ if(o.ok&&s){cls='best';lab='Right';mk='✓';}else if(o.ok){cls='miss';lab='Missed';mk='!';}else if(s){cls='bad';lab='Wrong pick';mk='✕';}else{cls='best';lab='Rightly left out';mk='✓';}
+ return '<li><span class="mk '+cls+'" aria-hidden="true">'+mk+'</span><span><span class="tag">'+lab+':</span> '+fmt(o.t)+'<br><span class="small">'+fmt(o.w)+'</span></span></li>';}).join('');}
+const chaSum=ks=>CHA.filter(r=>ks.includes(r[0])).reduce((a,r)=>a+r[3],0);
+function scoreGrade(n,sel){const truth=new Set(n.truth),s=new Set(sel),tt=chaSum(n.truth),ut=chaSum(sel);const exact=truth.size===s.size&&[...truth].every(k=>s.has(k));const v=exact?'best':Math.abs(tt-ut)<=1?'ok':'bad';return{tt,ut,v,pts:PTS[v]};}
+function scoreRows(n,sel){const truth=new Set(n.truth),s=new Set(sel);return CHA.map(r=>{const t=truth.has(r[0]),u=s.has(r[0]);let cls,lab,mk;
+ if(t&&u){cls='best';lab='Counted';mk='✓';}else if(t){cls='miss';lab='Missed';mk='!';}else if(u){cls='bad';lab='Should not count';mk='✕';}else return '';
+ return '<li><span class="mk '+cls+'" aria-hidden="true">'+mk+'</span><span><span class="tag">'+lab+':</span> '+r[1]+' · '+esc(r[2])+' (+'+r[3]+')</span></li>';}).join('');}
+function pick(j){
+ const n=node(),o=n.o[j];S.answered=true;
+ if(o.v==='bad'&&o.fx)S.harm++;
+ applyFx(o.fx);applyFx(n.after);S.go=o.go||n.next||null;
+ logIt(n,o.t,o.v,PTS[o.v],j);
+ const others=S.ord.filter(k=>k!==j).map(k=>n.o[k]);
+ const bests=n.o.filter(x=>x.v==='best'&&x!==o);
+ let h=verdict(o.v,PTS[o.v])+'<p class="you">You chose: <b>'+fmt(o.t)+'</b></p><p class="why">'+fmt(o.w)+'</p>';
+ if(o.v!=='best'&&bests.length)h+='<div class="bestis"><span>Best move</span>'+bests.map(x=>'<p><b>'+fmt(x.t)+'</b></p><p>'+fmt(x.w)+'</p>').join('')+'</div>';
+ h+=tail(n,'<details><summary>Why the other options score as they do</summary><ul class="olist">'+others.filter(x=>!(o.v!=='best'&&x.v==='best')).map(x=>'<li><span class="mk '+x.v+'" aria-hidden="true">'+VERD[x.v][1]+'</span><span><span class="tag">'+VERD[x.v][0]+':</span> '+fmt(x.t)+'<br><span class="small">'+fmt(x.w)+'</span></span></li>').join('')+'</ul></details>');
+ openSheet(h);
+}
+function multi(){
+ const n=node();S.answered=true;
+ const {right,hit,wrong,pts,v}=multiGrade(n,S.sel);
+ applyFx(n.after);S.go=n.next||null;logIt(n,hit+' of '+right+' right, '+wrong+' wrong',v,pts,S.sel.slice());
+ openSheet(verdict(v,pts)+'<p class="you">You got <b>'+hit+' of '+right+'</b> that belong, with <b>'+wrong+'</b> that don’t.</p><ul class="olist">'+multiRows(n,S.sel,S.ord)+'</ul>'+tail(n,''));
+}
+function score(){
+ const n=node();S.answered=true;
+ const {tt,ut,v,pts}=scoreGrade(n,S.sel);
+ S.go=n.next||null;logIt(n,'Scored '+ut+' (true score '+tt+')',v,pts,S.sel.slice());
+ const rows=scoreRows(n,S.sel);
+ openSheet(verdict(v,pts)+'<p class="you">You scored <b>'+ut+'</b>. The patient’s score is <b>'+tt+'</b>.</p>'+(rows?'<ul class="olist">'+rows+'</ul>':'')+'<p class="why">'+fmt(n.why)+'</p>'+tail(n,''));
+}
+function verdict(v,pts){return '<div class="grab"></div><div class="verd '+v+'"><span class="ico" aria-hidden="true">'+VERD[v][1]+'</span>'+VERD[v][0]+'<span class="pts">+'+pts+'</span></div>';}
+function tail(n,extra){return (n.pearl?'<div class="pearl"><span>Say it on rounds</span>'+fmt(n.pearl)+'</div>':'')+extra+'<p class="cite">Source: '+fmt(n.cite||'')+'</p><button class="btn" type="button" id="bNext">Continue</button>';}
+
+/* ---------- sheet ---------- */
+let sheetClose=null;
+function openSheet(h,onClose){
+ const sh=$('#sheet'),sc=$('#scrim');sh.innerHTML=h;sh.hidden=false;sc.hidden=false;sh.scrollTop=0;
+ requestAnimationFrame(()=>sh.classList.remove('off'));
+ sheetClose=onClose||(()=>advance());
+ const b=$('#bNext');if(b){b.onclick=closeSheet;setTimeout(()=>b.focus({preventScroll:true}),RM?0:260);}
+}
+function closeSheet(){
+ const sh=$('#sheet'),sc=$('#scrim'),f=sheetClose;sheetClose=null;
+ sh.classList.add('off');sc.hidden=true;setTimeout(()=>{sh.hidden=true;},RM?0:250);
+ if(f)f();
+}
+$('#scrim').addEventListener('click',()=>{if(sheetClose)closeSheet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();});
+
+function advance(){
+ const c=cur();if(!c||S.view!=='play')return;
+ let nx=S.go?c.n.findIndex(x=>x.id===S.go):S.ni+1;S.go=null;
+ if(nx<0||nx>=c.n.length)return debrief();
+ enter(nx);
+}
+
+/* ---------- reference sheet ---------- */
+function openRef(which){
+ const tab=which||'algo';
+ const body=tab==='algo'?'<ol class="algo">'+algoHTML()+'</ol>':'<div style="overflow-x:auto"><table class="drugs stack"><thead><tr><th>Drug</th><th>US brand</th><th>Class</th><th>In plain words</th></tr></thead><tbody>'+DRUGS.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody></table></div>';
+ openSheet('<div class="grab"></div><div class="reftabs" role="tablist"><button type="button" role="tab" data-ref="algo" aria-selected="'+(tab==='algo')+'">Algorithm</button><button type="button" role="tab" data-ref="drugs" aria-selected="'+(tab==='drugs')+'">Drug decoder</button></div>'+body+'<p class="cite">From the AF algorithm poster: Harrison’s 22e Ch 258; ACC/AHA 2023; SCAI/HRS 2025; US labels.</p><button class="btn" type="button" id="bNext">Close</button>',()=>{});
+ for(const b of document.querySelectorAll('[data-ref]'))b.onclick=()=>{sheetClose=null;openRef(b.dataset.ref);};
+}
+
+/* ---------- debrief ---------- */
+function debrief(){
+ const c=cur(),pct=S.max?Math.round(100*S.score/S.max):0,st=pct>=90?3:pct>=70?2:pct>=40?1:0;
+ const prev=store.best[c.id];if(!prev||pct>prev.pct){store.best[c.id]={pct,stars:st};save();sync(c.id);}
+ const steps=STEPS.map((s,k)=>({s,k,items:S.log.filter(l=>l.st===k)})).filter(x=>x.k>0&&x.items.length);
+ const pearls=[...new Set(c.n.filter(n=>n.pearl).map(n=>n.pearl))];
+ const next=CASES[CASES.indexOf(c)+1];
+ const harmLine=S.harm?'<p class="why bad" style="font-weight:600">'+S.harm+' harmful choice'+(S.harm>1?'s':'')+' made the patient worse on the way.</p>':'';
+ $('#dbBody').innerHTML='<p class="lab">Bed '+c.bed+' · '+esc(c.title)+'</p><p class="lab" style="margin-top:14px">Final diagnosis</p><h1>'+esc(c.dx)+'</h1>'+
+  '<div class="res">'+starsHTML(st)+'<span class="pct">'+pct+'%</span><span class="small">'+S.score+' of '+S.max+' points'+(prev?' · best before '+prev.pct+'%':'')+'</span></div>'+
+  '<p class="why">'+esc(c.end)+'</p>'+harmLine+
+  '<section class="sec"><h2>Your path through the algorithm</h2><p class="sub">One mark per decision: ✓ best, ~ acceptable, ✕ wrong.</p><div class="path">'+steps.map(x=>'<div class="prow" style="--c:'+x.s.c+'"><span class="nm">'+x.s.b+' · '+x.s.k+'</span><span class="dots">'+x.items.map(l=>'<span class="mk '+l.v+'" title="'+esc(l.s)+'">'+VERD[l.v][1]+'</span>').join('')+'</span></div>').join('')+'</div></section>'+
+  '<section class="sec"><h2>Decision by decision</h2><ul class="dlist">'+S.log.map(l=>'<li><span class="mk '+l.v+'" aria-hidden="true">'+VERD[l.v][1]+'</span><span><span class="s">Step '+STEPS[l.st].b+' · '+esc(l.s)+' · '+VERD[l.v][0]+' (+'+l.pts+')</span><br>'+fmt(l.pick)+'</span></li>').join('')+'</ul></section>'+
+  (pearls.length?'<section class="sec"><h2>Say it on rounds</h2>'+pearls.map(p=>'<div class="pearl">'+fmt(p)+'</div>').join('')+'</section>':'')+
+  '<div class="btnrow">'+(next?'<button class="btn" type="button" id="bNextBed">Next: Bed '+next.bed+'</button>':'<button class="btn" type="button" id="bDashEnd">Try the dose dash</button>')+'<button class="btn alt" type="button" id="bRevCase">Review the questions</button><button class="btn alt" type="button" id="bReplay">Replay this bed</button><button class="btn alt" type="button" id="bList">Back to the list</button></div>';
+ show('debrief');
+ $('#bRevCase').onclick=()=>openReview('debrief',c.id);
+ const nb=$('#bNextBed');if(nb)nb.onclick=()=>startCase(next.id);
+ const de=$('#bDashEnd');if(de)de.onclick=startDash;
+ $('#bReplay').onclick=()=>startCase(c.id);$('#bList').onclick=()=>show('home');
+}
+
+/* ---------- dose dash ---------- */
+const BR={Apixaban:'Eliquis',Rivaroxaban:'Xarelto',Dabigatran:'Pradaxa',Edoxaban:'Savaysa',Dofetilide:'Tikosyn',Sotalol:'Betapace'};
+const DD=[{d:'Apixaban',age:84,sex:'F',wt:57,cr:1.0},{d:'Apixaban',age:78,sex:'M',wt:92,cr:1.7},{d:'Rivaroxaban',age:70,sex:'F',wt:65,cr:1.3},{d:'Rivaroxaban',age:55,sex:'M',wt:80,cr:0.9},{d:'Dabigatran',age:76,sex:'M',wt:70,cr:2.4},{d:'Dabigatran',age:62,sex:'F',wt:68,cr:0.9},{d:'Edoxaban',age:48,sex:'M',wt:95,cr:0.8},{d:'Edoxaban',age:81,sex:'F',wt:62,cr:1.2},{d:'Dofetilide',age:66,sex:'M',wt:85,cr:1.6},{d:'Sotalol',age:72,sex:'F',wt:60,cr:1.4}];
+const crcl=p=>(140-p.age)*p.wt/(72*p.cr)*(p.sex==='F'?0.85:1);
+const r0=x=>Math.round(x);
+function rule(p){const c=crcl(p),C=r0(c);
+ if(p.d==='Apixaban'){const a=p.age>=80,w=p.wt<=60,k=p.cr>=1.5,n=a+w+k;return{o:['5 mg BID','2.5 mg BID','Avoid: kidneys too weak'],a:n>=2?1:0,why:'Apixaban uses the 2-of-3 rule, not CrCl: age ≥80 '+(a?'✓':'✕')+', weight ≤60 kg '+(w?'✓':'✕')+', creatinine ≥1.5 '+(k?'✓':'✕')+'. '+n+' of 3 → '+(n>=2?'2.5':'5')+' mg BID.'};}
+ if(p.d==='Rivaroxaban')return{o:['20 mg daily with the evening meal','15 mg daily with the evening meal','10 mg daily'],a:c<=50?1:0,why:'CrCl '+C+': '+(c<=50?'≤50 → 15 mg':'over 50 → 20 mg')+', always with the evening meal.'};
+ if(p.d==='Dabigatran')return{o:['150 mg BID','110 mg BID','75 mg BID'],a:c>30?0:2,why:'CrCl '+C+': '+(c>30?'over 30 → 150 mg BID':'15–30 → 75 mg BID')+'. 110 mg is a dose used outside the US.'};
+ if(p.d==='Edoxaban')return{o:['60 mg daily','30 mg daily','Pick another drug'],a:c>95?2:c>50?0:1,why:'CrCl '+C+': '+(c>95?'over 95 → edoxaban is less effective; the label says use another drug':c>50?'51–95 → 60 mg daily':'15–50 → 30 mg daily')+'.'};
+ if(p.d==='Dofetilide')return{o:['500 µg BID','250 µg BID','125 µg BID','Do not start'],a:c>60?0:c>=40?1:c>=20?2:3,why:'CrCl '+C+': over 60 → 500 · 40–60 → 250 · 20–40 → 125 · under 20 → none. Start in hospital for ≥3 days.'};
+ return{o:['80 mg BID','80 mg once daily','Avoid'],a:c>60?0:c>=40?1:2,why:'CrCl '+C+': over 60 → twice daily · 40–60 → once daily · under 40 → avoid. Start on a monitor.'};}
+const mathLine=p=>'CrCl = (140 − '+p.age+') × '+p.wt+' ÷ (72 × '+p.cr.toFixed(1)+')'+(p.sex==='F'?' × 0.85':'')+' = '+r0(crcl(p))+' mL/min (actual body weight)';
+let D=null,tick=null;
+function stopTimer(){if(tick){clearInterval(tick);tick=null;}}
+function startDash(){D={items:shuf(DD).slice(0,8),i:0,pts:0,right:0,log:[]};show('dash');dashItem();}
+function dashItem(){
+ const p=D.items[D.i],R=rule(p);D.calc=false;D.done=false;D.left=15;D.t0=performance.now();
+ $('#dProg').textContent='Patient '+(D.i+1)+' of '+D.items.length;$('#dScore').textContent=D.pts;
+ $('#dBody').innerHTML='<div class="card"><div class="timer" aria-hidden="true"><i id="dBar"></i></div><div class="drug">'+p.d+' <span>'+BR[p.d]+'</span></div><p class="pt">'+p.age+'-year-old '+(p.sex==='F'?'woman':'man')+' · '+p.wt+' kg · creatinine '+p.cr.toFixed(1)+' mg/dL. <b>US label dose?</b></p>'+
+  R.o.map((o,j)=>'<button class="opt" type="button" data-j="'+j+'"><span class="k">'+LETTERS[j]+'</span><span>'+esc(o)+'</span></button>').join('')+
+  '<button class="ic" type="button" id="bCalc" style="width:100%;margin-bottom:8px">Show the CrCl math (−30 points)</button><div id="dCalc"></div><div class="fb" id="dFb" aria-live="polite"></div></div>';
+ $('#bCalc').onclick=()=>{if(D.done)return;D.calc=true;$('#dCalc').innerHTML='<div class="calc">'+esc(mathLine(p))+'</div>';$('#bCalc').disabled=true;};
+ for(const b of document.querySelectorAll('#dBody [data-j]'))b.onclick=()=>dashAns(+b.dataset.j);
+ stopTimer();tick=setInterval(()=>{if(!D||D.done)return;D.left=Math.max(0,15-(performance.now()-D.t0)/1000);const bar=$('#dBar');if(bar)bar.style.width=(D.left/15*100)+'%';if(D.left<=0)dashAns(-1);},100);
+}
+function dashAns(j){
+ if(D.done)return;D.done=true;stopTimer();
+ const p=D.items[D.i],R=rule(p),ok=j===R.a;let pts=0;
+ if(ok){pts=Math.max(10,100+Math.round(D.left*5)-(D.calc?30:0));D.right++;}
+ D.pts+=pts;D.log.push({p,ok,j,R});$('#dScore').textContent=D.pts;
+ for(const b of document.querySelectorAll('#dBody [data-j]')){const k=+b.dataset.j;b.disabled=true;if(k===R.a){b.style.borderColor='var(--good)';b.querySelector('.k').textContent='✓';}else if(k===j){b.style.borderColor='var(--bad)';b.querySelector('.k').textContent='✕';}}
+ $('#bCalc').disabled=true;
+ const v=ok?'best':'bad';
+ $('#dFb').innerHTML='<div class="verd '+v+'" style="font-size:26px"><span class="ico" aria-hidden="true">'+(ok?'✓':'✕')+'</span>'+(j<0?'Time’s up':ok?'Right':'Not that one')+'<span class="pts">+'+pts+'</span></div><p class="why" style="margin-top:8px">Answer: <b>'+esc(R.o[R.a])+'</b>. '+esc(R.why)+'</p>'+(p.d!=='Apixaban'?'<p class="small">'+esc(mathLine(p))+'</p>':'')+'<button class="btn" type="button" id="bDNext" style="width:100%;margin-top:6px">'+(D.i+1<D.items.length?'Next patient':'See results')+'</button>';
+ const nb=$('#bDNext');nb.focus({preventScroll:true});nb.onclick=()=>{D.i++;if(D.i<D.items.length)dashItem();else dashEnd();};
+}
+function dashEnd(){
+ const prev=store.dash||0;if(D.pts>prev){store.dash=D.pts;save();sync('meta');}
+ $('#dProg').textContent='Results';
+ $('#dBody').innerHTML='<div class="db" style="padding-top:12px"><p class="lab">Dose dash</p><h1>'+D.right+' of '+D.items.length+' right</h1><div class="res"><span class="pct">'+D.pts+'</span><span class="small">points · best '+Math.max(prev,D.pts)+'</span></div><ul class="dlist">'+D.log.map(l=>'<li><span class="mk '+(l.ok?'best':'bad')+'" aria-hidden="true">'+(l.ok?'✓':'✕')+'</span><span><span class="s">'+l.p.d+' · '+l.p.age+(l.p.sex==='F'?' F':' M')+' · '+l.p.wt+' kg · Cr '+l.p.cr.toFixed(1)+'</span><br>'+esc(l.R.o[l.R.a])+'<br><span class="small">'+esc(l.R.why)+'</span></span></li>').join('')+'</ul><div class="btnrow"><button class="btn" type="button" id="bDAgain">Play again</button><button class="btn alt" type="button" id="bDList">Back to the list</button></div></div>';
+ $('#bDAgain').onclick=startDash;$('#bDList').onclick=()=>show('home');
+}
+
+/* ---------- review: every answered question, all its options and why ---------- */
+const R={from:'home',f:'all',bed:'',open:new Set()};
+const TRY={},CARD={};
+const when=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const toFix=it=>it.v!=='best'&&!it.fix;
+const itemOf=k=>{const a=store.ans[k.cid];return (a&&a.items.find(x=>x.ni===k.ni))||k.it||null;};
+function recs(){return CASES.filter(c=>store.ans[c.id]&&store.ans[c.id].items.length).map(c=>({c,a:store.ans[c.id]}));}
+function tally(){const T={n:0,best:0,ok:0,bad:0,fix:0};for(const {a} of recs())for(const it of a.items){T.n++;T[it.v]++;if(toFix(it))T.fix++;}return T;}
+function revSummary(){const T=tally();$('#revN').textContent=T.n;$('#revSub').textContent=T.n?T.n+' question'+(T.n>1?'s':'')+' answered, '+T.fix+' to fix. Open any one to see every option and why.':'Every question you answer lands here, with all the options and why each one scores as it does.';}
+function youLine(n,it){
+ if(n.k==='pick')return fmt(n.o[it.p].t);
+ if(n.k==='multi'){const g=multiGrade(n,it.p);return g.hit+' of '+g.right+' right, '+g.wrong+' wrong';}
+ const g=scoreGrade(n,it.p);return 'scored '+g.ut+' (true score '+g.tt+')';}
+function ansHTML(n,it,me){
+ const re=me==='This try';let h='';
+ if(n.k==='pick')h='<ul class="olist">'+n.o.map((o,j)=>'<li'+(j===it.p?' class="me"':'')+'><span class="mk '+o.v+'" aria-hidden="true">'+VERD[o.v][1]+'</span><span><span class="tag">'+(j===it.p?me+' · ':'')+VERD[o.v][0]+':</span> '+fmt(o.t)+'<br><span class="small">'+fmt(o.w)+'</span></span></li>').join('')+'</ul>';
+ else if(n.k==='multi'){const g=multiGrade(n,it.p);h='<p class="you">'+(re?'This try got':'You got')+' <b>'+g.hit+' of '+g.right+'</b> that belong, with <b>'+g.wrong+'</b> that don’t.</p><ul class="olist">'+multiRows(n,it.p)+'</ul>';}
+ else{const g=scoreGrade(n,it.p),r=scoreRows(n,it.p);h='<p class="you">'+(re?'This try scored':'You scored')+' <b>'+g.ut+'</b>. The patient’s score is <b>'+g.tt+'</b>.</p>'+(r?'<ul class="olist">'+r+'</ul>':'')+'<p class="why">'+fmt(n.why)+'</p>';}
+ return h+(n.pearl?'<div class="pearl"><span>Say it on rounds</span>'+fmt(n.pearl)+'</div>':'')+'<p class="cite">Source: '+fmt(n.cite||'')+'</p>';}
+function cardBody(id){
+ const k=CARD[id],n=caseById(k.cid).n[k.ni],it=itemOf(k),t=TRY[id];
+ if(!t)return ansHTML(n,it,'Your answer')+'<div class="rbtns"><button class="btn alt" type="button" data-rv="try" data-id="'+id+'">Try it again</button></div>';
+ if(t.res){const r=t.res;return '<div class="verd '+r.v+'" style="font-size:25px" tabindex="-1"><span class="ico" aria-hidden="true">'+VERD[r.v][1]+'</span>'+VERD[r.v][0]+'<span class="pts">+'+r.pts+'</span></div>'+ansHTML(n,r,'This try')+'<div class="rbtns"><button class="btn" type="button" data-rv="try" data-id="'+id+'">Try again</button><button class="btn alt" type="button" data-rv="tx" data-id="'+id+'">Back to my answer</button></div>';}
+ let h='<p class="small">Fresh try with the options reshuffled. It never changes your bed score.</p>';
+ if(n.k==='pick')h+=t.ord.map((j,i)=>'<button class="opt" type="button" data-rv="tp" data-id="'+id+'" data-i="'+j+'"><span class="k">'+LETTERS[i]+'</span><span>'+fmt(n.o[j].t)+'</span></button>').join('');
+ if(n.k==='multi')h+=t.ord.map((j,i)=>{const on=t.sel.includes(j);return '<button class="opt" type="button" data-rv="tt" data-id="'+id+'" data-i="'+j+'" aria-pressed="'+on+'"><span class="k">'+(on?'✓':LETTERS[i])+'</span><span>'+fmt(n.o[j].t)+'</span></button>';}).join('')+'<button class="btn" type="button" data-rv="tc" data-id="'+id+'"'+(t.sel.length?'':' disabled')+'>Check '+t.sel.length+' picked</button>';
+ if(n.k==='score')h+='<div class="cha">'+CHA.map(r=>'<button class="chip" type="button" data-rv="ts" data-id="'+id+'" data-k="'+r[0]+'" aria-pressed="'+t.sel.includes(r[0])+'"><b>'+r[1]+'</b><span>'+esc(r[2])+'</span><em>+'+r[3]+'</em></button>').join('')+'</div><div class="sumrow"><span class="total">Score: '+chaSum(t.sel)+'</span><button class="btn" type="button" data-rv="tc" data-id="'+id+'">Check</button></div>';
+ return h;}
+function card(ctx,c,it){
+ const n=c.n[it.ni];if(!n)return '';
+ const id='rv-'+ctx+'-'+c.id+'-'+it.ni,s=STEPS[n.st];CARD[id]={cid:c.id,ni:it.ni,it};
+ return '<details class="rcard" id="'+id+'"'+(R.open.has(id)?' open':'')+'><summary><span class="mk '+it.v+'" aria-hidden="true">'+VERD[it.v][1]+'</span><span><span class="rs" style="--c:'+s.c+'">Step '+s.b+' · '+esc(n.s)+' · '+VERD[it.v][0]+' (+'+it.pts+')'+(it.fix?' · <span class="fixd">fixed on review ✓</span>':'')+'</span><span class="rq">'+fmt(n.q)+'</span><span class="ry">You: '+youLine(n,it)+'</span></span><span class="chev" aria-hidden="true">▾</span></summary><div class="rb">'+cardBody(id)+'</div></details>';}
+function redraw(id,sel){
+ const d=document.getElementById(id),k=CARD[id];if(!d||!k)return;const it=itemOf(k);if(!it)return;
+ R.open.add(id);d.outerHTML=card(id.split('-')[1],caseById(k.cid),it);
+ const f=document.getElementById(id)?.querySelector(sel);if(f){f.focus({preventScroll:true});f.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});}}
+function renderReview(){
+ const all=recs(),T=tally();
+ $('#rSub').textContent=T.n?T.n+' answered · '+T.fix+' to fix':'Review';
+ if(R.bed&&!all.some(x=>x.c.id===R.bed))R.bed='';
+ let h='<p class="syncn">'+esc(NOTE[SY.state]||'')+'</p>';
+ if(!all.length){$('#rBody').innerHTML=h+'<div class="info" style="margin-top:14px"><h2 style="font:700 26px/1.1 var(--cond);margin-bottom:6px">Nothing to review yet</h2><p>Play any bed. Each question you answer is saved here with every option and why it scores as it does, and you can try it again.</p><button class="btn" type="button" data-rv="go">Start shift</button></div>';return;}
+ h+='<div class="rsum"><div><b class="best">'+T.best+'</b><span>best</span></div><div><b class="ok">'+T.ok+'</b><span>acceptable</span></div><div><b class="bad">'+T.bad+'</b><span>wrong</span></div></div>';
+ h+='<div class="tabs" role="group" aria-label="Show">'+[['all','All '+T.n],['fix','To fix '+T.fix]].map(([k,l])=>'<button type="button" data-rv="f" data-f="'+k+'" aria-pressed="'+(R.f===k)+'">'+l+'</button>').join('')+'</div>';
+ h+='<div class="tabs" role="group" aria-label="Bed" style="margin-top:6px">'+[['','All beds']].concat(all.map(x=>[x.c.id,'Bed '+x.c.bed])).map(([k,l])=>'<button type="button" data-rv="b" data-b="'+k+'" aria-pressed="'+(R.bed===k)+'">'+l+'</button>').join('')+'</div>';
+ let any=false;
+ for(const {c,a} of all){
+  if(R.bed&&c.id!==R.bed)continue;
+  const items=a.items.filter(it=>R.f==='all'||toFix(it));if(!items.length)continue;any=true;
+  const b=store.best[c.id];
+  h+='<section class="rgrp"><div class="rgh"><div><span class="lab">Bed '+c.bed+' · '+esc(c.who)+' · '+esc(c.lv)+'</span><b>'+esc(c.title)+'</b><span class="small">'+(b?'Best '+b.pct+'%':'Not finished yet')+' · '+a.items.length+' answered · updated '+esc(when(a.at))+'</span>'+(b?'<p class="rdx"><span>Final diagnosis</span>'+esc(c.dx)+'</p>':'')+'</div><button class="ic" type="button" data-rv="replay" data-c="'+c.id+'">Replay</button></div>'+items.map(it=>card('R',c,it)).join('')+'</section>';
+ }
+ if(!any)h+='<div class="info" style="margin-top:16px"><p style="margin:0"><b>Nothing left to fix here.</b> Every answer in this view was the best move, or you fixed it on review.</p></div>';
+ $('#rBody').innerHTML=h;
+ const ob=$('#bROpen');ob.textContent='Open all';ob.setAttribute('aria-pressed','false');
+}
+function openReview(from,bed){R.from=from;R.bed=bed||'';R.f='all';renderReview();show('review');}
+function openAnswers(){
+ const c=cur();if(!c)return;
+ const its=S.log.filter(l=>l.ni!=null).map(l=>itemOf({cid:c.id,ni:l.ni,it:{ni:l.ni,p:l.p,v:l.v,pts:l.pts}}));
+ openSheet('<div class="grab"></div><p class="lab">Bed '+c.bed+' · '+esc(c.title)+'</p><h2 style="font:700 28px/1.1 var(--cond);margin:2px 0 6px">Answers so far</h2><p class="small">Tap a question to see every option and why. “Try it again” never changes your score.</p>'+(its.length?its.map(it=>card('P',c,it)).join(''):'<p class="why">No answers yet in this bed. They appear here as you go.</p>')+'<button class="btn" type="button" id="bNext" style="margin-top:16px">Back to the case</button>',()=>{});
+}
+function refresh(){revSummary();if(S.view==='home')board();else if(S.view==='review')renderReview();}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('rcard')){if(d.open)R.open.add(d.id);else R.open.delete(d.id);}},true);
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-rv]');if(!b)return;const a=b.dataset.rv,id=b.dataset.id;
+ if(a==='f'){R.f=b.dataset.f;renderReview();return;}
+ if(a==='b'){R.bed=b.dataset.b;renderReview();return;}
+ if(a==='replay'){startCase(b.dataset.c);return;}
+ if(a==='go'){startCase((CASES.find(x=>!store.best[x.id])||CASES[0]).id);return;}
+ const k=CARD[id];if(!k)return;const n=caseById(k.cid).n[k.ni];
+ if(a==='try'){TRY[id]={ord:n.k==='score'?null:shuf(n.o.map((_,j)=>j)),sel:[],res:null};redraw(id,'.rb button');return;}
+ if(a==='tx'){delete TRY[id];redraw(id,'[data-rv=try]');return;}
+ const t=TRY[id];if(!t||t.res)return;
+ if(a==='tt'||a==='ts'){const v=a==='tt'?+b.dataset.i:b.dataset.k,i=t.sel.indexOf(v);if(i<0)t.sel.push(v);else t.sel.splice(i,1);redraw(id,a==='tt'?'[data-i="'+v+'"]':'[data-k="'+v+'"]');return;}
+ if(a==='tp'){const o=n.o[+b.dataset.i];t.res={p:+b.dataset.i,v:o.v,pts:PTS[o.v]};}
+ else if(a==='tc'){const g=n.k==='multi'?multiGrade(n,t.sel):scoreGrade(n,t.sel);t.res={p:t.sel.slice(),v:g.v,pts:g.pts};}
+ else return;
+ if(t.res.v==='best'){const it=itemOf(k);if(it&&toFix(it)&&store.ans[k.cid]){it.fix=true;store.ans[k.cid].at=Date.now();save();sync(k.cid);revSummary();}}
+ redraw(id,'.verd');
+});
+
+/* ---------- controls ---------- */
+$('#bRev1').onclick=()=>openReview('home');$('#bRev2').onclick=()=>openReview('home');
+$('#bAns').onclick=openAnswers;
+$('#bRBack').onclick=()=>show(R.from==='debrief'&&cur()?'debrief':'home');
+$('#bROpen').onclick=()=>{const b=$('#bROpen'),on=b.getAttribute('aria-pressed')!=='true';for(const d of document.querySelectorAll('#rBody details.rcard'))d.open=on;b.setAttribute('aria-pressed',on);b.textContent=on?'Close all':'Open all';};
+$('#beds').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)startCase(b.dataset.id);});
+$('#bStart').onclick=()=>{const c=CASES.find(x=>!store.best[x.id])||CASES[0];startCase(c.id);};
+$('#bDash1').onclick=startDash;$('#bDash2').onclick=startDash;
+$('#bRef1').onclick=()=>openRef('algo');$('#bRef2').onclick=()=>openRef('algo');
+$('#bBack').onclick=()=>{$('#pager').hidden=true;if(!$('#sheet').hidden){sheetClose=null;closeSheet();}show('home');};
+$('#bDBack').onclick=()=>show('home');
+function setPaused(p){paused=p;document.body.classList.toggle('paused',p);for(const [id,a,b] of [['#bPause','Resume monitor','Pause monitor'],['#bPauseH','Resume strip','Pause strip']]){const el=$(id);el.setAttribute('aria-pressed',p);el.textContent=p?a:b;}}
+$('#bPause').onclick=()=>setPaused(!paused);$('#bPauseH').onclick=()=>setPaused(!paused);
+$('#bSnd').onclick=()=>{snd=!snd;if(snd&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){snd=false;}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});const b=$('#bSnd');b.setAttribute('aria-pressed',snd);b.textContent=snd?'Beep on':'Beep off';};
+
+/* ---------- loop ---------- */
+let last=performance.now();
+const txt={};
+function put(id,v){if(txt[id]!==v){txt[id]=v;const el=document.getElementById(id);if(el)el.textContent=v;}}
+function loop(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(S.view==='home'&&!RM&&!paused)hm.step(dt);
+ if(S.view==='play'&&S.vit){
+  const V=S.vit,T=S.tgt,k=Math.min(1,dt*0.9);
+  for(const f of ['hr','s','d','o2'])V[f]+=(T[f]-V[f])*(RM?1:k);
+  const vf=S.rh==='vf';pm.rate(V.hr);
+  if(!RM&&!paused)pm.step(dt);
+  put('pHR',vf?'---':String(Math.round(V.hr)));put('pBP',vf||V.s<20?'--/--':Math.round(V.s)+'/'+Math.round(V.d));put('pO2',vf||V.o2<20?'--':String(Math.round(V.o2)));put('pRh',S.label);
+  $('#pMon').classList.toggle('alarm',vf||V.hr>=140||(V.s<90));
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange',()=>{last=performance.now();});
+
+/* ---------- boot ---------- */
+function start(data){
+ const d=data&&data.S;
+ if(d&&d.view==='play'&&CASES.some(c=>c.id===d.cid)&&d.tgt){S=d;S.answered=false;show('play');pm.set(S.rh,S.vit.hr);renderPlay();}
+ else show('home');
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({S:JSON.parse(JSON.stringify(S))}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+</script>
+</body>
+</html>
